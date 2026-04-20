@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Estadística Descriptiva — Calidad Aplicada</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Syne:wght@700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --teal:#00C8A0; --teal-light:#4DDFBF; --teal-pale:#B3F5E8;
+  --navy:#060E1A; --navy2:#0D1B2E; --navy3:#152840;
+  --slate:#1E3A52; --white:#F0FAFA; --gold:#F5C842; --muted:#6B8FA8;
+  --red:#FF4D6D; --orange:#FF9F43; --green:#00C8A0;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{height:100%;overflow:hidden;background:var(--navy);color:var(--white);font-family:'Space Grotesk',sans-serif;}
+
+/* ═══ TRANSITION OVERLAY ═══ */
+#trans-overlay{position:fixed;inset:0;z-index:999;pointer-events:none;display:flex;}
+.wipe-panel{flex:1;background:var(--teal);transform:scaleX(0);transform-origin:left;transition:transform .32s cubic-bezier(.7,0,.3,1);}
+.wipe-panel:nth-child(2){transition-delay:.06s;}
+.wipe-panel:nth-child(3){transition-delay:.12s;}
+#trans-overlay.wipe-in .wipe-panel{transform:scaleX(1);}
+#trans-overlay.wipe-out .wipe-panel{transform:scaleX(0);transform-origin:right;transition:transform .32s cubic-bezier(.7,0,.3,1);}
+#trans-overlay.wipe-out .wipe-panel:nth-child(2){transition-delay:.06s;}
+#trans-overlay.wipe-out .wipe-panel:nth-child(3){transition-delay:.12s;}
+
+/* ═══ TOP BAR ═══ */
+#topBar{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--teal),var(--gold));transition:width .5s ease;z-index:200;box-shadow:0 0 14px rgba(0,200,160,.6);}
+
+/* ═══ NAV ═══ */
+nav{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);z-index:100;display:flex;align-items:center;gap:10px;background:rgba(6,14,26,.88);border:1px solid rgba(0,200,160,.25);border-radius:50px;padding:8px 18px;backdrop-filter:blur(20px);}
+.nav-dots{display:flex;gap:6px;align-items:center;}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--muted);cursor:pointer;transition:all .3s;}
+.dot.active{background:var(--teal);width:20px;border-radius:3px;}
+.nav-btn{background:none;border:1px solid rgba(0,200,160,.35);color:var(--white);width:30px;height:30px;border-radius:50%;cursor:pointer;font-size:12px;display:flex;align-items:center;justify-content:center;transition:all .2s;}
+.nav-btn:hover{background:var(--teal);border-color:var(--teal);color:var(--navy);}
+.slide-counter{font-size:10px;color:var(--muted);letter-spacing:1px;min-width:34px;text-align:center;font-family:'JetBrains Mono',monospace;}
+.key-hint{position:fixed;top:20px;right:32px;font-size:10px;color:rgba(107,143,168,.4);letter-spacing:1px;z-index:90;}
+
+/* ═══ SLIDES ═══ */
+.slide{position:absolute;inset:0;opacity:0;pointer-events:none;display:flex;flex-direction:column;overflow:hidden;}
+.slide.active{opacity:1;pointer-events:all;}
+.slide-tag{position:absolute;top:24px;left:36px;font-size:9px;letter-spacing:3px;text-transform:uppercase;color:var(--teal);font-weight:600;}
+.slide-num-bg{position:absolute;top:14px;right:36px;font-family:'Syne',sans-serif;font-size:56px;color:rgba(0,200,160,.07);line-height:1;}
+
+/* ═══ REVEAL SYSTEM ═══ */
+[data-reveal]{opacity:0;transform:translateY(26px);transition:opacity .55s ease,transform .55s ease;}
+[data-reveal="fade"]{transform:none;}
+[data-reveal="left"]{transform:translateX(-38px);}
+[data-reveal="right"]{transform:translateX(38px);}
+[data-reveal="scale"]{transform:scale(.9);}
+[data-reveal].revealed{opacity:1;transform:none !important;}
+
+/* ═══ SHARED ═══ */
+.section-title{font-family:'Syne',sans-serif;font-size:clamp(26px,3.2vw,40px);letter-spacing:1px;line-height:1.05;color:var(--white);}
+.section-title span{color:var(--teal);}
+.accent-line{display:block;width:48px;height:3px;background:linear-gradient(90deg,var(--teal),var(--gold));border-radius:2px;margin:10px 0 18px;}
+.inner-scroll{overflow-y:auto;flex:1;scrollbar-width:thin;scrollbar-color:rgba(0,200,160,.3) transparent;padding:0 52px 86px;}
+.card{background:rgba(255,255,255,.04);border:1px solid rgba(0,200,160,.12);border-radius:14px;padding:18px 20px;transition:border-color .3s,transform .3s;}
+.card:hover{border-color:rgba(0,200,160,.35);transform:translateY(-3px);}
+.mono{font-family:'JetBrains Mono',monospace;}
+.tag{display:inline-block;padding:4px 12px;border-radius:20px;font-size:11px;font-weight:600;margin:3px;}
+.tag-teal{background:rgba(0,200,160,.15);color:var(--teal-light);border:1px solid rgba(0,200,160,.3);}
+.tag-gold{background:rgba(245,200,66,.12);color:var(--gold);border:1px solid rgba(245,200,66,.25);}
+.tag-muted{background:rgba(255,255,255,.06);color:rgba(240,250,250,.65);border:1px solid rgba(255,255,255,.1);}
+
+/* ════════════════════════════════════
+   SLIDE 1 — PORTADA
+════════════════════════════════════ */
+#slide-1{justify-content:center;align-items:center;text-align:center;}
+.cover-bg{position:absolute;inset:0;background:radial-gradient(ellipse 65% 55% at 50% 44%,rgba(0,200,160,.18) 0%,transparent 70%);}
+.cover-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(0,200,160,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(0,200,160,.05) 1px,transparent 1px);background-size:56px 56px;}
+.cover-content{position:relative;z-index:2;max-width:700px;}
+.eyebrow{font-size:11px;letter-spacing:4px;text-transform:uppercase;color:var(--teal);margin-bottom:28px;font-weight:600;}
+.cover-title{font-family:'Syne',sans-serif;font-size:clamp(42px,6vw,82px);letter-spacing:-1px;line-height:.95;margin-bottom:22px;}
+.cover-title span{color:var(--teal);}
+.cover-sub{font-size:15px;color:var(--muted);line-height:1.65;max-width:520px;margin:0 auto 32px;}
+.cover-divider{width:1px;height:60px;background:linear-gradient(to bottom,transparent,var(--teal),transparent);margin:0 auto 28px;}
+.authors{display:flex;gap:28px;justify-content:center;flex-wrap:wrap;}
+.author-chip{display:flex;align-items:center;gap:8px;background:rgba(0,200,160,.1);border:1px solid rgba(0,200,160,.2);border-radius:30px;padding:8px 16px;}
+.author-avatar{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--teal),var(--gold));display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:var(--navy);}
+.author-name{font-size:12px;font-weight:500;}
+.particle{position:absolute;border-radius:50%;background:var(--teal);animation:floatUp var(--dur,8s) var(--delay,0s) infinite linear;}
+@keyframes floatUp{0%{transform:translate(0,0);opacity:0;}20%{opacity:.5;}80%{opacity:.3;}100%{transform:translate(var(--dx,20px),-80px);opacity:0;}}
+
+/* ════════════════════════════════════
+   SLIDE 2 — ¿QUÉ ES?
+════════════════════════════════════ */
+#slide-2 .inner-scroll{padding-top:80px;}
+.def-hero{font-size:clamp(15px,1.6vw,18px);line-height:1.75;color:rgba(240,250,250,.85);margin-bottom:28px;max-width:680px;}
+.def-hero strong{color:var(--teal);}
+.three-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:8px;}
+.def-card{background:rgba(0,200,160,.06);border:1px solid rgba(0,200,160,.15);border-radius:12px;padding:20px;position:relative;overflow:hidden;}
+.def-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--teal),var(--gold));}
+.def-card h3{font-family:'Syne',sans-serif;font-size:16px;color:var(--teal);margin-bottom:8px;}
+.def-card p{font-size:12px;color:var(--muted);line-height:1.6;}
+.def-icon{font-size:28px;margin-bottom:10px;}
+
+/* ════════════════════════════════════
+   SLIDE 3 — ELEMENTOS
+════════════════════════════════════ */
+#slide-3 .inner-scroll{padding-top:80px;}
+.elem-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.elem-block{background:var(--navy2);border:1px solid rgba(0,200,160,.12);border-radius:14px;padding:22px;position:relative;}
+.elem-block .eb-num{position:absolute;top:16px;right:16px;font-family:'Syne',sans-serif;font-size:40px;color:rgba(0,200,160,.08);line-height:1;}
+.elem-block h3{font-family:'Syne',sans-serif;font-size:15px;color:var(--teal);margin-bottom:10px;display:flex;align-items:center;gap:8px;}
+.elem-block h3 .ico{width:24px;height:24px;background:rgba(0,200,160,.15);border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:13px;}
+.elem-list{list-style:none;display:flex;flex-direction:column;gap:6px;}
+.elem-list li{font-size:12px;color:var(--muted);display:flex;gap:8px;line-height:1.5;}
+.elem-list li::before{content:'▹';color:var(--teal);flex-shrink:0;margin-top:1px;}
+.elem-list strong{color:var(--white);}
+
+/* ════════════════════════════════════
+   SLIDE 4 — CARACTERÍSTICAS
+════════════════════════════════════ */
+#slide-4 .inner-scroll{padding-top:80px;}
+.char-list{display:flex;flex-direction:column;gap:14px;max-width:760px;}
+.char-item{display:grid;grid-template-columns:52px 1fr;gap:16px;align-items:start;background:rgba(255,255,255,.03);border:1px solid rgba(0,200,160,.1);border-radius:12px;padding:18px 20px;transition:border-color .3s;}
+.char-item:hover{border-color:rgba(0,200,160,.3);}
+.char-num{font-family:'Syne',sans-serif;font-size:26px;color:var(--teal);line-height:1;}
+.char-title{font-size:13px;font-weight:700;color:var(--white);margin-bottom:4px;letter-spacing:.5px;}
+.char-body{font-size:12px;color:var(--muted);line-height:1.65;}
+
+/* ════════════════════════════════════
+   SLIDE 5 — OBJETIVO
+════════════════════════════════════ */
+#slide-5{justify-content:center;align-items:center;}
+.obj-wrap{padding:0 52px;max-width:960px;width:100%;}
+.obj-quote{font-family:'Syne',sans-serif;font-size:clamp(18px,2.4vw,28px);line-height:1.45;color:var(--white);border-left:4px solid var(--teal);padding-left:28px;margin-bottom:32px;}
+.obj-quote span{color:var(--teal);}
+.obj-pills{display:flex;flex-wrap:wrap;gap:8px;padding-left:32px;}
+.obj-step{display:flex;align-items:center;gap:10px;background:rgba(0,200,160,.08);border:1px solid rgba(0,200,160,.18);border-radius:8px;padding:10px 16px;}
+.obj-step .arrow{color:var(--teal);font-size:16px;}
+.obj-step span{font-size:12px;color:var(--muted);}
+.obj-step strong{color:var(--teal-light);}
+
+/* ════════════════════════════════════
+   SLIDE 6 — IMPORTANCIA
+════════════════════════════════════ */
+#slide-6 .inner-scroll{padding-top:80px;}
+.imp-split{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start;}
+.imp-left p{font-size:14px;color:rgba(240,250,250,.8);line-height:1.75;margin-bottom:14px;}
+.imp-left p strong{color:var(--teal);}
+.imp-right{display:flex;flex-direction:column;gap:12px;}
+.imp-stat{background:var(--navy2);border:1px solid rgba(0,200,160,.15);border-radius:12px;padding:16px 18px;display:flex;align-items:center;gap:14px;}
+.imp-stat .is-icon{width:40px;height:40px;border-radius:10px;background:rgba(0,200,160,.12);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.imp-stat .is-text strong{display:block;font-size:13px;color:var(--white);margin-bottom:2px;}
+.imp-stat .is-text span{font-size:11px;color:var(--muted);}
+
+/* ════════════════════════════════════
+   SLIDE 7 — USOS
+════════════════════════════════════ */
+#slide-7 .inner-scroll{padding-top:80px;}
+.uses-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;}
+.use-card{background:var(--navy2);border:1px solid rgba(0,200,160,.1);border-radius:14px;padding:20px;transition:all .3s;cursor:default;position:relative;overflow:hidden;}
+.use-card::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(0,200,160,.06) 0%,transparent 60%);opacity:0;transition:opacity .3s;}
+.use-card:hover{border-color:rgba(0,200,160,.35);transform:translateY(-4px);}
+.use-card:hover::after{opacity:1;}
+.use-icon{font-size:26px;margin-bottom:10px;}
+.use-title{font-family:'Syne',sans-serif;font-size:14px;color:var(--teal);margin-bottom:8px;}
+.use-body{font-size:11px;color:var(--muted);line-height:1.65;}
+
+/* ════════════════════════════════════
+   SLIDE 8 — TIPOS
+════════════════════════════════════ */
+#slide-8 .inner-scroll{padding-top:80px;}
+.types-split{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+.type-card{background:var(--navy2);border:1px solid rgba(0,200,160,.12);border-radius:14px;padding:22px;position:relative;overflow:hidden;}
+.type-card::before{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;}
+.type-card.tc1::before{background:var(--teal);}
+.type-card.tc2::before{background:var(--gold);}
+.type-card.tc3::before{background:var(--red);}
+.type-card h3{font-family:'Syne',sans-serif;font-size:15px;margin-bottom:10px;}
+.type-card.tc1 h3{color:var(--teal);}
+.type-card.tc2 h3{color:var(--gold);}
+.type-card.tc3 h3{color:var(--red);}
+.type-card p{font-size:12px;color:var(--muted);line-height:1.65;margin-bottom:10px;}
+.type-mini-list{list-style:none;display:flex;flex-direction:column;gap:5px;}
+.type-mini-list li{font-size:11px;color:rgba(240,250,250,.7);display:flex;gap:7px;}
+.type-mini-list li::before{content:'·';font-size:16px;line-height:1;flex-shrink:0;}
+.type-card.tc1 .type-mini-list li::before{color:var(--teal);}
+.type-card.tc2 .type-mini-list li::before{color:var(--gold);}
+.type-card.tc3 .type-mini-list li::before{color:var(--red);}
+
+/* ════════════════════════════════════
+   SLIDE 9 — PASOS
+════════════════════════════════════ */
+#slide-9 .inner-scroll{padding-top:80px;}
+.steps-flow{display:flex;flex-direction:column;gap:0;}
+.step-row{display:grid;grid-template-columns:80px 1fr;gap:0;position:relative;}
+.step-row:not(:last-child)::after{content:'';position:absolute;left:39px;top:60px;bottom:-20px;width:2px;background:linear-gradient(to bottom,var(--teal),rgba(0,200,160,.1));z-index:0;}
+.step-circle{width:52px;height:52px;border-radius:50%;border:2px solid var(--teal);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-size:18px;color:var(--teal);background:var(--navy2);flex-shrink:0;z-index:1;margin:4px auto 0;}
+.step-content{background:rgba(255,255,255,.03);border:1px solid rgba(0,200,160,.1);border-radius:12px;padding:16px 18px;margin-bottom:14px;margin-left:12px;}
+.step-content h4{font-size:13px;font-weight:700;color:var(--white);margin-bottom:4px;}
+.step-content p{font-size:12px;color:var(--muted);line-height:1.6;}
+
+/* ════════════════════════════════════
+   SLIDE 10 — EJEMPLO (DASHBOARD EMBEBIDO)
+════════════════════════════════════ */
+#slide-10{display:flex;flex-direction:column;overflow:hidden;}
+.dash-header{flex-shrink:0;padding:10px 22px;background:rgba(6,14,26,.97);border-bottom:1px solid rgba(0,200,160,.2);display:flex;align-items:center;gap:12px;z-index:5;}
+.dash-header .dh-bar{width:4px;height:26px;background:var(--teal);border-radius:2px;flex-shrink:0;}
+.dash-header h2{font-family:'Syne',sans-serif;font-size:15px;color:var(--white);}
+.dash-header span{font-size:10px;color:var(--muted);margin-left:4px;}
+/* ── DASHBOARD EMBED STYLES ── */
+#dash-embed{flex:1;overflow-y:auto;overflow-x:hidden;background:#0a1020;scrollbar-width:thin;scrollbar-color:rgba(0,200,160,.3) transparent;}
+#dash-embed::-webkit-scrollbar{width:4px;}
+#dash-embed::-webkit-scrollbar-thumb{background:rgba(0,200,160,.3);border-radius:2px;}
+.db{--bg:#0a1020;--bg2:#111928;--bg3:#1a2540;--border:#1e3050;--text:#e8f0ff;--muted:#6a8ab0;--accent:#00C8A0;--accent2:#4DDFBF;--green:#00C8A0;--yellow:#F5C842;--red:#FF4D6D;--orange:#FF9F43;font-family:'Space Grotesk','Segoe UI',sans-serif;font-size:13px;color:var(--text);background:var(--bg);padding:14px 18px;display:grid;gap:12px;}
+.db .row{display:grid;gap:12px;}
+.db .r4{grid-template-columns:repeat(4,1fr);}
+.db .r21{grid-template-columns:2fr 1fr;}
+.db .r12{grid-template-columns:1fr 2fr;}
+.db .r2{grid-template-columns:1fr 1fr;}
+.db .dcard{background:var(--bg2);border:1px solid var(--border);border-radius:10px;padding:13px;}
+.db .stat{background:#0a1520;border:1px solid #1a3040;border-radius:10px;padding:11px 13px;position:relative;overflow:hidden;}
+.db .stat::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--accent);}
+.db .stat.warn::before{background:var(--orange);}
+.db .stat.ok::before{background:var(--green);}
+.db .stat.crit::before{background:var(--red);}
+.db .stat label{font-size:9px;font-weight:700;letter-spacing:.08em;color:var(--muted);text-transform:uppercase;display:block;margin-bottom:3px;}
+.db .stat .val{font-size:22px;font-weight:700;color:var(--accent);line-height:1;}
+.db .stat.warn .val{color:var(--orange);}
+.db .stat.ok .val{color:var(--green);}
+.db .stat.crit .val{color:var(--red);}
+.db .stat .sub{font-size:10px;color:var(--muted);margin-top:3px;}
+.db .stat .delta{font-size:10px;font-weight:600;margin-top:2px;}
+.db .slbl{font-size:9px;font-weight:700;letter-spacing:.1em;color:var(--accent);text-transform:uppercase;margin-bottom:8px;display:flex;align-items:center;gap:6px;}
+.db .slbl::after{content:'';flex:1;height:1px;background:#1a3050;}
+.db .ctrl-panel{background:#0d1525;border:1px solid #1a3050;border-radius:10px;padding:13px;}
+.db .ctrl-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+.db .ctrl-item label{font-size:10px;color:var(--muted);display:block;margin-bottom:3px;}
+.db .ctrl-item input[type=range]{width:100%;accent-color:var(--accent);}
+.db .ctrl-item select{width:100%;background:var(--bg3);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:4px 7px;font-size:11px;}
+.db .ctrl-item .readout{font-size:11px;font-weight:700;color:var(--accent2);float:right;}
+.db .dt{width:100%;border-collapse:collapse;font-size:11px;}
+.db .dt th{background:#0a1830;color:var(--accent2);font-size:9px;letter-spacing:.06em;text-transform:uppercase;padding:6px 7px;text-align:center;border-bottom:1px solid var(--border);}
+.db .dt td{padding:4px 7px;text-align:center;border-bottom:1px solid #1a2a40;color:var(--text);}
+.db .dt tr:hover td{background:#1a2535;}
+.db .dt td.edit{cursor:pointer;}
+.db .dt input.ci{background:#0a1830;border:1px solid var(--accent);color:var(--text);border-radius:4px;padding:2px 4px;width:42px;text-align:center;font-size:11px;}
+.db .badge{display:inline-block;padding:2px 6px;border-radius:10px;font-size:9px;font-weight:700;}
+.db .badge-ok{background:#0a2a1a;color:var(--green);border:1px solid var(--green);}
+.db .badge-warn{background:#2a1e00;color:var(--yellow);border:1px solid var(--yellow);}
+.db .badge-crit{background:#2a0a15;color:var(--red);border:1px solid var(--red);}
+.db .ftbl{width:100%;border-collapse:collapse;font-size:11px;}
+.db .ftbl th{background:#0a1830;color:var(--accent2);font-size:9px;letter-spacing:.06em;text-transform:uppercase;padding:5px 7px;border-bottom:1px solid var(--border);}
+.db .ftbl td{padding:4px 7px;border-bottom:1px solid #1a2a40;color:var(--text);text-align:center;}
+.db .fbar{height:6px;background:var(--accent);border-radius:4px;opacity:.8;}
+.db .sy{max-height:280px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(0,200,160,.2) transparent;}
+.db .dec{border-left:3px solid;border-radius:0 8px 8px 0;padding:9px 13px;margin-top:7px;}
+.db .dec.ok{border-color:var(--green);background:#0a1a10;}
+.db .dec.warn{border-color:var(--yellow);background:#1a1500;}
+.db .dec.crit{border-color:var(--red);background:#1a0510;}
+.db .dec .dtitle{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px;}
+.db .dec.ok .dtitle{color:var(--green);}
+.db .dec.warn .dtitle{color:var(--yellow);}
+.db .dec.crit .dtitle{color:var(--red);}
+.db .dec .dbody{font-size:11px;color:var(--muted);line-height:1.45;}
+.db .rzone{background:#080e18;border:1px solid #1a2a40;border-radius:10px;padding:14px 16px;}
+.db .rhead{display:flex;align-items:center;gap:10px;margin-bottom:12px;}
+.db .rhicon{width:30px;height:30px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;}
+.db .rhicon.ok{background:#0a2a1a;}
+.db .rhicon.warn{background:#2a1e00;}
+.db .rhicon.crit{background:#2a0510;}
+.db .rhlabel{font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);}
+.db .rhtitle{font-size:12px;font-weight:700;}
+.db .rhtitle.ok{color:var(--green);}
+.db .rhtitle.warn{color:var(--yellow);}
+.db .rhtitle.crit{color:var(--red);}
+.db .rgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;}
+.db .rstep{background:var(--bg2);border:1px solid var(--border);border-radius:7px;padding:9px;}
+.db .rstep .rsnum{width:18px;height:18px;border-radius:50%;font-size:9px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-bottom:5px;}
+.db .rstep.ok .rsnum{background:#0a2a1a;color:var(--green);}
+.db .rstep.warn .rsnum{background:#2a1e00;color:var(--yellow);}
+.db .rstep.crit .rsnum{background:#2a0510;color:var(--red);}
+.db .rstep .rstime{font-size:8px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:2px;}
+.db .rstep .rsaction{font-size:10px;font-weight:600;color:var(--text);margin-bottom:2px;line-height:1.3;}
+.db .rstep .rswho{font-size:9px;color:var(--muted);}
+.db .rstep .rsdetail{font-size:9px;color:var(--muted);margin-top:4px;line-height:1.35;border-top:1px solid #1e3050;padding-top:4px;}
+.db .rkpi{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;}
+.db .kbox{background:var(--bg2);border:1px solid var(--border);border-radius:7px;padding:8px 10px;}
+.db .kbox .kl{font-size:8px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:2px;}
+.db .kbox .kv{font-size:15px;font-weight:700;}
+.db .kbox .ks{font-size:9px;color:var(--muted);margin-top:1px;}
+.db .kbox.ok .kv{color:var(--green);}
+.db .kbox.warn .kv{color:var(--yellow);}
+.db .kbox.crit .kv{color:var(--red);}
+.db .tlbar{display:flex;margin-top:10px;border-radius:5px;overflow:hidden;height:22px;}
+.db .tlseg{height:100%;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:#fff;}
+.db .tlseg.t0{background:#FF4D6D;}
+.db .tlseg.t1{background:#FF9F43;}
+.db .tlseg.t2{background:#00C8A0;}
+.db .tlseg.t3{background:#F5C842;color:#060e1a;}
+.db .tllbl{font-size:8px;color:var(--muted);margin-top:3px;display:flex;justify-content:space-between;}
+.db .btn{background:transparent;border:1px solid var(--border);color:var(--text);border-radius:5px;padding:5px 11px;font-size:10px;cursor:pointer;transition:all .15s;}
+.db .btn:hover{background:var(--bg3);border-color:var(--accent);color:var(--accent);}
+.db .btn-a{background:var(--accent);border-color:var(--accent);color:#060e1a;font-weight:700;}
+.db .btn-a:hover{background:#00a880;color:#060e1a;}
+.db .brow{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
+
+/* ════════════════════════════════════
+   SLIDE 11 — DESCRIPTIVA vs INFERENCIAL
+════════════════════════════════════ */
+#slide-11 .inner-scroll{padding-top:80px;}
+.vs-split{display:grid;grid-template-columns:1fr 60px 1fr;gap:0;align-items:start;}
+.vs-col{background:rgba(255,255,255,.03);border:1px solid rgba(0,200,160,.12);border-radius:14px;padding:22px;}
+.vs-col.left{border-color:rgba(0,200,160,.3);}
+.vs-col.right{border-color:rgba(245,200,66,.25);}
+.vs-label{font-family:'Syne',sans-serif;font-size:14px;margin-bottom:14px;}
+.vs-col.left .vs-label{color:var(--teal);}
+.vs-col.right .vs-label{color:var(--gold);}
+.vs-list{list-style:none;display:flex;flex-direction:column;gap:8px;}
+.vs-list li{font-size:12px;color:var(--muted);display:flex;gap:8px;line-height:1.55;}
+.vs-col.left .vs-list li::before{content:'▹';color:var(--teal);flex-shrink:0;}
+.vs-col.right .vs-list li::before{content:'▹';color:var(--gold);flex-shrink:0;}
+.vs-divider{display:flex;align-items:center;justify-content:center;}
+.vs-vs{font-family:'Syne',sans-serif;font-size:22px;color:rgba(107,143,168,.5);writing-mode:vertical-rl;}
+
+/* ════════════════════════════════════
+   SLIDE 12 — CONCLUSIÓN
+════════════════════════════════════ */
+#slide-12{justify-content:center;align-items:center;}
+.end-wrap{padding:0 52px;max-width:820px;width:100%;text-align:center;}
+.end-big{font-family:'Syne',sans-serif;font-size:clamp(36px,5vw,64px);line-height:.95;margin-bottom:24px;letter-spacing:-1px;}
+.end-big span{color:var(--teal);}
+.end-sub{font-size:14px;color:var(--muted);line-height:1.75;max-width:560px;margin:0 auto 32px;}
+.end-tags{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:36px;}
+.end-credits{display:flex;gap:24px;justify-content:center;flex-wrap:wrap;}
+.credit-chip{background:rgba(0,200,160,.08);border:1px solid rgba(0,200,160,.18);border-radius:30px;padding:10px 20px;font-size:12px;color:var(--teal-light);}
+.credit-chip span{display:block;font-size:10px;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;margin-bottom:2px;}
+
+/* ════════════════════════════════════
+   DASHBOARD INTERNALS (inside iframe simulation — we embed directly)
+════════════════════════════════════ */
+</style>
+</head>
+<body>
+
+<!-- OVERLAY -->
+<div id="trans-overlay">
+  <div class="wipe-panel"></div>
+  <div class="wipe-panel"></div>
+  <div class="wipe-panel"></div>
+</div>
+
+<div id="topBar" style="width:8.33%"></div>
+<div class="key-hint">← → NAVEGAR · ESC MENÚ</div>
+
+<!-- NAV -->
+<nav>
+  <button class="nav-btn" onclick="goTo(current-1)">&#8592;</button>
+  <div class="nav-dots" id="dotsContainer"></div>
+  <button class="nav-btn" onclick="goTo(current+1)">&#8594;</button>
+  <div class="slide-counter" id="counter">1 / 14</div>
+</nav>
+
+<!-- ══════════════════════════════════════════════════════════
+  SLIDE 1 — PORTADA
+══════════════════════════════════════════════════════════ -->
+<div class="slide active" id="slide-1">
+  <div class="cover-bg"></div>
+  <div class="cover-grid"></div>
+  <div id="p1" style="position:absolute;inset:0;overflow:hidden;pointer-events:none;"></div>
+  <div class="cover-content">
+    <div class="eyebrow" data-reveal="fade">Calidad Aplicada a la Gestión Empresarial</div>
+    <h1 class="cover-title" data-reveal>
+      Estadística<br><span>Descriptiva</span>
+    </h1>
+    <div class="cover-divider" data-reveal="fade"></div>
+    <p class="cover-sub" data-reveal>
+      El arte de convertir datos en decisiones. Análisis, resumen y representación de conjuntos de datos para comprender la realidad de un proceso.
+    </p>
+    <div class="authors" data-reveal="scale">
+      <div class="author-chip">
+        <div class="author-avatar">MG</div>
+        <div class="author-name">Martinez Gamboa Eduardo</div>
+      </div>
+      <div class="author-chip">
+        <div class="author-avatar">BR</div>
+        <div class="author-name">Barajas Ramírez Daniel</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+  SLIDE 2 — ¿QUÉ ES?
+══════════════════════════════════════════════════════════ -->
+<div class="slide" id="slide-2">
+  <div class="slide-tag">Definición</div>
+  <div class="slide-num-bg">02</div>
+  <div class="inner-scroll">
+    <h2 class="section-title" data-reveal>¿Qué es la <span>Estadística Descriptiva</span>?</h2>
+    <div class="accent-line" data-reveal="fade"></div>
+    <p class="def-hero" data-reveal>
+      La estadística descriptiva se refiere al <strong>análisis, resumen y presentación</strong> de los resultados relacionados con un conjunto de datos derivados de una muestra o de toda la población. Su propósito es hacer comprensible la información sin necesidad de extrapolaciones.
+    </p>
+    <p class="def-hero" data-reveal style="margin-bottom:24px;">
+      Comprende <strong>tres categorías principales</strong> que trabajan en conjunto para ofrecer una imagen clara de cualquier fenómeno medible:
+    </p>
+    <div class="three-cols">
+      <div class="def-card" data-reveal="left" style="transition-delay:.1s">
+        <div class="def-icon">📊</div>
+        <h3>Distribución de Frecuencias</h3>
+        <p>Organiza y presenta cuántas veces ocurre cada valor dentro del conjunto de datos, permitiendo identificar patrones de comportamiento.</p>
+      </div>
+      <div class="def-card" data-reveal style="transition-delay:.2s">
+        <div class="def-icon">🎯</div>
+        <h3>Medidas de Tendencia Central</h3>
+        <p>Media, mediana y moda. Valores que representan un "centro" o punto de referencia del conjunto de datos observado.</p>
+      </div>
+      <div class="def-card" data-reveal="right" style="transition-delay:.3s">
+        <div class="def-icon">📐</div>
+        <h3>Medidas de Variabilidad</h3>
+        <p>Rango, desviación estándar y varianza. Indican qué tan dispersos o agrupados están los datos alrededor del centro.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+  SLIDE 3 — ELEMENTOS
+══════════════════════════════════════════════════════════ -->
+<div class="slide" id="slide-3">
+  <div class="slide-tag">Elementos clave</div>
+  <div class="slide-num-bg">03</div>
+  <div class="inner-scroll">
+    <h2 class="section-title" data-reveal>Elementos de la <span>Estadística Descriptiva</span></h2>
+    <div class="accent-line" data-reveal="fade"></div>
+    <div class="elem-grid">
+      <div class="elem-block" data-reveal="left">
+        <div class="eb-num">01</div>
+        <h3><div class="ico">🎯</div> Medidas de Tendencia Central</h3>
+        <ul class="elem-list">
+          <li><span><strong>Media:</strong> El promedio aritmético de todos los datos del conjunto.</span></li>
+          <li><span><strong>Mediana:</strong> El valor central cuando los datos están ordenados de menor a mayor.</span></li>
+          <li><span><strong>Moda:</strong> El valor que aparece con mayor frecuencia en el conjunto.</span></li>
+        </ul>
+      </div>
+      <div class="elem-block" data-reveal="right" style="transition-delay:.1s">
+        <div class="eb-num">02</div>
+        <h3><div class="ico">📐</div> Medidas de Dispersión</h3>
+        <ul class="elem-list">
+          <li><span><strong>Rango:</strong> Diferencia entre el valor máximo y el mínimo del conjunto.</span></li>
+          <li><span><strong>Desviación estándar:</strong> Indica cuánto se alejan los datos de la media, en promedio.</span></li>
+          <li><span><strong>Varianza:</strong> Promedio de los cuadrados de las diferencias respecto a la media.</span></li>
+        </ul>
+      </div>
+      <div class="elem-block" data-reveal="left" style="transition-delay:.2s">
+        <div class="eb-num">03</div>
+        <h3><div class="ico">📈</div> Representación Gráfica</h3>
+        <ul class="elem-list">
+          <li><span><strong>Histogramas:</strong> Muestran la distribución de datos por intervalos de valores.</span></li>
+          <li><span><strong>Diagramas de barras:</strong> Comparan frecuencias o proporciones entre categorías.</span></li>
+          <li><span><strong>Diagramas circulares:</strong> Representan porcentajes de un total de forma visual.</span></li>
+        </ul>
+      </div>
+      <div class="elem-block" data-reveal="right" style="transition-delay:.3s">
+        <div class="eb-num">04</div>
+        <h3><div class="ico">🗂️</div> Distribución de Frecuencias</h3>
+        <ul class="elem-list">
+          <li><span><strong>Frecuencia absoluta (fi):</strong> Número de veces que se repite un valor.</span></li>
+          <li><span><strong>Frecuencia relativa (fri):</strong> Proporción que representa cada valor sobre el total.</span></li>
+          <li><span><strong>Frecuencia acumulada (Fi):</strong> Suma progresiva de las frecuencias absolutas.</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+  SLIDE 4 — CARACTERÍSTICAS
+══════════════════════════════════════════════════════════ -->
+<div class="slide" id="slide-4">
+  <div class="slide-tag">Características</div>
+  <div class="slide-num-bg">04</div>
+  <div class="inner-scroll">
+    <h2 class="section-title" data-reveal><span>Características</span> de la Estadística Descriptiva</h2>
+    <div class="accent-line" data-reveal="fade"></div>
+    <div class="char-list">
+      <div class="char-item" data-reveal style="transition-delay:.05s">
+        <div class="char-num">01</div>
+        <div>
+          <div class="char-title">Simplicidad</div>
+          <div class="char-body">Presenta datos de manera sencilla y directa, lo que facilita su interpretación. Los resultados se resumen en tablas, gráficos o medidas numéricas que son fáciles de comprender por cualquier persona.</div>
+        </div>
+      </div>
+      <div class="char-item" data-reveal style="transition-delay:.1s">
+        <div class="char-num">02</div>
+        <div>
+          <div class="char-title">No se hacen predicciones</div>
+          <div class="char-body">La estadística descriptiva no realiza inferencias sobre una población mayor. En su lugar, describe con precisión los datos disponibles de la muestra o de la población completa que se está estudiando.</div>
+        </div>
+      </div>
+      <div class="char-item" data-reveal style="transition-delay:.15s">
+        <div class="char-num">03</div>
+        <div>
+          <div class="char-title">Objetividad</div>
+          <div class="char-body">Busca ofrecer una visión imparcial de los datos. Aunque el análisis requiere decisiones sobre qué medidas utilizar, el objetivo siempre es describir los datos con la mayor precisión posible.</div>
+        </div>
+      </div>
+      <div class="char-item" data-reveal style="transition-delay:.2s">
+        <div class="char-num">04</div>
+        <div>
+          <div class="char-title">Resúmenes cuantitativos</div>
+          <div class="char-body">Una de sus funciones clave es condensar grandes volúmenes de información en formas comprensibles: medias, medianas, modas, varianzas, gráficos. Transforma datos complejos en descripciones breves y accionables.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+  SLIDE 5 — OBJETIVO
+══════════════════════════════════════════════════════════ -->
+<div class="slide" id="slide-10">
+  <div class="slide-tag">Objective</div>
+  <div class="slide-num-bg">05</div>
+  <div style="display:flex;flex-direction:column;justify-content:center;height:100%;padding:0 56px 80px;">
+    <div style="max-width:860px;width:100%;">
+      <h2 class="section-title" data-reveal>Objective of <span>Descriptive Statistics</span></h2>
+      <div class="accent-line" data-reveal="fade"></div>
+      <div data-reveal style="display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start;margin-top:8px;">
+        <div>
+          <p style="font-size:15px;color:rgba(240,250,250,.85);line-height:1.8;margin-bottom:18px;">
+            The objective of descriptive statistics is to <strong style="color:var(--teal)">describe the observed data</strong> in a synthetic and meaningful way in order to analyze them better.
+          </p>
+          <p style="font-size:15px;color:rgba(240,250,250,.85);line-height:1.8;margin-bottom:18px;">
+            It is to collect observations about subjects with a certain property and <strong style="color:var(--teal)">translate these observations into numbers</strong> that provide information about said property.
+          </p>
+          <p style="font-size:15px;color:rgba(240,250,250,.85);line-height:1.8;">
+            In summary, its objective is to <strong style="color:var(--gold)">structure and represent the information</strong> contained in the data.
+          </p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div style="background:rgba(0,200,160,.08);border:1px solid rgba(0,200,160,.22);border-radius:12px;padding:18px 20px;border-left:4px solid var(--teal);">
+            <div style="font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--teal);margin-bottom:6px;">Collect</div>
+            <div style="font-size:13px;color:rgba(240,250,250,.8);line-height:1.55;">Gather observations about subjects with a measurable property</div>
+          </div>
+          <div style="background:rgba(245,200,66,.07);border:1px solid rgba(245,200,66,.2);border-radius:12px;padding:18px 20px;border-left:4px solid var(--gold);">
+            <div style="font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);margin-bottom:6px;">Translate</div>
+            <div style="font-size:13px;color:rgba(240,250,250,.8);line-height:1.55;">Convert those observations into meaningful numbers and metrics</div>
+          </div>
+          <div style="background:rgba(0,200,160,.06);border:1px solid rgba(0,200,160,.15);border-radius:12px;padding:18px 20px;border-left:4px solid var(--teal-light);">
+            <div style="font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--teal-light);margin-bottom:6px;">Represent</div>
+            <div style="font-size:13px;color:rgba(240,250,250,.8);line-height:1.55;">Structure and present the information clearly for better analysis</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="slide" id="slide-5">
+  <div class="slide-tag">Objetivo</div>
+  <div class="slide-num-bg">06</div>
+  <div class="obj-wrap">
+    <div class="section-title" style="margin-bottom:20px;" data-reveal>Objetivo de la <span>Estadística Descriptiva</span></div>
+    <div class="accent-line" data-reveal="fade"></div>
+    <blockquote class="obj-quote" data-reveal>
+      Describir los datos observados de forma <span>sintética y significativa</span> para poder analizarlos mejor. Recoger observaciones sobre sujetos con una determinada propiedad y traducir estas observaciones en números que proporcionen <span>información útil</span> sobre dicha propiedad.
+    </blockquote>
+    <div class="obj-pills" data-reveal style="transition-delay:.15s">
+      <div class="obj-step">
+        <span class="arrow">①</span>
+        <div><strong>Recolectar</strong> <span>datos de la muestra o población</span></div>
+      </div>
+      <div class="obj-step">
+        <span class="arrow">②</span>
+        <div><strong>Organizar</strong> <span>la información de forma lógica</span></div>
+      </div>
+      <div class="obj-step">
+        <span class="arrow">③</span>
+        <div><strong>Resumir</strong> <span>mediante medidas y gráficos</span></div>
+      </div>
+      <div class="obj-step">
+        <span class="arrow">④</span>
+        <div><strong>Presentar</strong> <span>resultados de forma clara</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+  SLIDE 6 — IMPORTANCIA
+══════════════════════════════════════════════════════════ -->
+<div class="slide" id="slide-6">
+  <div class="slide-tag">Importancia</div>
+  <div class="slide-num-bg">06</div>
+  <div class="inner-scroll">
+    <h2 class="section-title" data-reveal>Importancia de la <span>Estadística Descriptiva</span></h2>
+    <div class="accent-line" data-reveal="fade"></div>
+    <div class="imp-split">
+      <div class="imp-left" data-reveal="left">
+        <p>La estadística descriptiva <strong>facilita la visualización de los datos</strong>. Permite presentarlos de forma significativa y comprensible, lo que a su vez da pie a una interpretación simplificada del conjunto en cuestión.</p>
+        <p>Los datos brutos son difíciles de analizar y la determinación de tendencias puede ser un reto. La estadística descriptiva resuelve esto al proporcionar estructura y contexto.</p>
+        <p>Permite <strong>resumir y presentar datos cuantitativos complejos</strong> mediante una combinación de descripciones tabuladas y gráficas, convirtiendo la complejidad en conocimiento accionable.</p>
+      </div>
+      <div class="imp-right" data-reveal="right">
+        <div class="imp-stat">
+          <div class="is-icon">👁️</div>
+          <div class="is-text">
+            <strong>Visualización clara</strong>
+            <span>Transforma datos brutos en gráficos comprensibles</span>
+          </div>
+        </div>
+        <div class="imp-stat">
+          <div class="is-icon">🏗️</div>
+          <div class="is-text">
+            <strong>Estructura la información</strong>
+            <span>Organiza datos en tablas y distribuciones de frecuencia</span>
+          </div>
+        </div>
+        <div class="imp-stat">
+          <div class="is-icon">⚡</div>
+          <div class="is-text">
+            <strong>Decisiones rápidas</strong>
+            <span>Indicadores clave disponibles de inmediato</span>
+          </div>
+        </div>
+        <div class="imp-stat">
+          <div class="is-icon">🔍</div>
+          <div class="is-text">
+            <strong>Detecta patrones</strong>
+            <span>Identifica tendencias y anomalías en el proceso</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+  SLIDE 7 — USOS
+══════════════════════════════════════════════════════════ -->
+<div class="slide" id="slide-7">
+  <div class="slide-tag">Aplicaciones</div>
+  <div class="slide-num-bg">07</div>
+  <div class="inner-scroll">
+    <h2 class="section-title" data-reveal>Usos de la <span>Estadística Descriptiva</span></h2>
+    <div class="accent-line" data-reveal="fade"></div>
+    <div class="uses-grid">
+      <div class="use-card" data-reveal style="transition-delay:.05s">
+        <div class="use-icon">🛒</div>
+        <div class="use-title">Investigación de Mercados</div>
+        <div class="use-body">Permite analizar datos sobre clientes: preferencias, comportamiento de compra y tendencias de consumo. Genera insights claros para la toma de decisiones estratégicas.</div>
+      </div>
+      <div class="use-card" data-reveal style="transition-delay:.1s">
+        <div class="use-icon">🏥</div>
+        <div class="use-title">Salud Pública</div>
+        <div class="use-body">Describe la prevalencia y distribución de enfermedades en distintas poblaciones. Ayuda a diseñar intervenciones más efectivas y programas de prevención.</div>
+      </div>
+      <div class="use-card" data-reveal style="transition-delay:.15s">
+        <div class="use-icon">🎓</div>
+        <div class="use-title">Educación</div>
+        <div class="use-body">Analiza el rendimiento académico evaluando cómo varía el desempeño de los estudiantes a través de diferentes niveles de dificultad o demografía.</div>
+      </div>
+      <div class="use-card" data-reveal style="transition-delay:.2s">
+        <div class="use-icon">🧠</div>
+        <div class="use-title">Ciencias Sociales</div>
+        <div class="use-body">Sociólogos y psicólogos la usan para estudiar tendencias de comportamiento humano, actitudes o características poblacionales con objetividad.</div>
+      </div>
+      <div class="use-card" data-reveal style="transition-delay:.25s">
+        <div class="use-icon">💹</div>
+        <div class="use-title">Administración y Finanzas</div>
+        <div class="use-body">Las empresas realizan análisis financieros y de rendimiento para identificar tendencias, administrar riesgos y optimizar recursos disponibles.</div>
+      </div>
+      <div class="use-card" data-reveal style="transition-delay:.3s">
+        <div class="use-icon">🏭</div>
+        <div class="use-title">Control de Calidad</div>
+        <div class="use-body">En manufactura, permite monitorear procesos productivos, detectar defectos y tomar decisiones correctivas basadas en datos reales de producción.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+  SLIDE 8 — TIPOS
+══════════════════════════════════════════════════════════ -->
+<div class="slide" id="slide-8">
+  <div class="slide-tag">Tipos</div>
+  <div class="slide-num-bg">08</div>
+  <div class="inner-scroll">
+    <h2 class="section-title" data-reveal>Tipos de <span>Estadística Descriptiva</span></h2>
+    <div class="accent-line" data-reveal="fade"></div>
+    <div class="types-split">
+      <div class="type-card tc1" data-reveal="left">
+        <h3>📊 Distribución de Frecuencias</h3>
+        <p>Utilizada para datos cualitativos y cuantitativos. Representa la frecuencia o el recuento de los diferentes resultados en un conjunto de datos o muestras.</p>
+        <ul class="type-mini-list">
+          <li>Tabla o gráfico con recuento de ocurrencias</li>
+          <li>Clases mutuamente excluyentes</li>
+          <li>Gráficos de barras, histogramas, circulares</li>
+          <li>Forma estructurada de presentar datos en bruto</li>
+        </ul>
+      </div>
+      <div class="type-card tc2" data-reveal style="transition-delay:.1s">
+        <h3>🎯 Tendencia Central</h3>
+        <p>Resumen descriptivo de un conjunto de datos usando un único valor que refleja el centro de la distribución. También conocidas como medidas de localización central.</p>
+        <ul class="type-mini-list">
+          <li><strong>Media:</strong> promedio aritmético del conjunto</li>
+          <li><strong>Mediana:</strong> valor central en orden ascendente</li>
+          <li><strong>Moda:</strong> puntuación o valor más frecuente</li>
+          <li>La media es la más popular pero sensible a outliers</li>
+        </ul>
+      </div>
+      <div class="type-card tc3" data-reveal="right" style="transition-delay:.2s">
+        <h3>📐 Variabilidad</h3>
+        <p>Estadística de resumen que refleja el grado de dispersión de una muestra. Determina la distancia que los puntos de datos tienen respecto al centro.</p>
+        <ul class="type-mini-list">
+          <li><strong>Rango:</strong> distancia entre máximo y mínimo</li>
+          <li><strong>Desviación estándar:</strong> varianza media del conjunto</li>
+          <li><strong>Varianza:</strong> media de desviaciones al cuadrado</li>
+          <li>Denota amplitud de la distribución de valores</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+  SLIDE 9 — PASOS
+══════════════════════════════════════════════════════════ -->
+<div class="slide" id="slide-9">
+  <div class="slide-tag">Proceso</div>
+  <div class="slide-num-bg">09</div>
+  <div class="inner-scroll">
+    <h2 class="section-title" data-reveal>Pasos de la <span>Estadística Descriptiva</span></h2>
+    <div class="accent-line" data-reveal="fade"></div>
+    <div class="steps-flow">
+      <div class="step-row" data-reveal style="transition-delay:.05s">
+        <div class="step-circle">1</div>
+        <div class="step-content">
+          <h4>Recolección de datos</h4>
+          <p>El primer paso consiste en obtener los datos de la muestra o población a estudiar. Puede realizarse mediante encuestas, cuestionarios, experimentos u observación directa de fenómenos.</p>
+        </div>
+      </div>
+      <div class="step-row" data-reveal style="transition-delay:.1s">
+        <div class="step-circle">2</div>
+        <div class="step-content">
+          <h4>Organización de los datos</h4>
+          <p>Una vez recolectados, los datos se organizan de manera lógica. Esto incluye la creación de tablas de frecuencia, listas ordenadas o clasificaciones por categorías.</p>
+        </div>
+      </div>
+      <div class="step-row" data-reveal style="transition-delay:.15s">
+        <div class="step-circle">3</div>
+        <div class="step-content">
+          <h4>Resumir los datos</h4>
+          <p>Los datos organizados se resumen utilizando medidas de tendencia central (media, mediana, moda) y de dispersión (rango, desviación estándar, varianza), o se representan gráficamente.</p>
+        </div>
+      </div>
+      <div class="step-row" data-reveal style="transition-delay:.2s">
+        <div class="step-circle">4</div>
+        <div class="step-content">
+          <h4>Presentación de los resultados</h4>
+          <p>Finalmente, los datos se presentan de manera visual y clara. Los gráficos como histogramas, diagramas de barras, circulares y tablas son fundamentales para mostrar las conclusiones de forma efectiva.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+  SLIDE 10 — OBJECTIVE OF DESCRIPTIVE STATISTICS (EN)
+══════════════════════════════════════════════════════════ -->
+
+<!-- ══════════════════════════════════════════════════════════
+  SLIDE 11 — CENTRAL TENDENCY (EN)
+══════════════════════════════════════════════════════════ -->
+<div class="slide" id="slide-11">
+  <div class="slide-tag">Central Tendency</div>
+  <div class="slide-num-bg">11</div>
+  <div class="inner-scroll">
+    <h2 class="section-title" data-reveal><span>Central Tendency</span></h2>
+    <div class="accent-line" data-reveal="fade"></div>
+    <div data-reveal style="display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start;">
+      <!-- Left: explanation -->
+      <div>
+        <p style="font-size:14px;color:rgba(240,250,250,.85);line-height:1.75;margin-bottom:16px;">
+          Central tendency is another type of descriptive statistics, and it refers to the <strong style="color:var(--teal)">descriptive summary of a data set using a single value</strong> that reflects the center of the data distribution.
+        </p>
+        <p style="font-size:14px;color:rgba(240,250,250,.85);line-height:1.75;margin-bottom:16px;">
+          Central tendency measures are also known as <strong style="color:var(--gold)">measures of central location</strong>. The mean, median, and mode are considered measures of central tendency.
+        </p>
+        <!-- Normal distribution visual -->
+        <div style="background:var(--navy2);border:1px solid rgba(0,200,160,.15);border-radius:12px;padding:16px;margin-top:8px;">
+          <div style="font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;">Normal Distribution</div>
+          <canvas id="ct-chart" height="80" style="max-height:80px;"></canvas>
+        </div>
+      </div>
+      <!-- Right: three measures -->
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div style="background:rgba(0,200,160,.09);border:1px solid rgba(0,200,160,.25);border-radius:13px;padding:20px;position:relative;overflow:hidden;">
+          <div style="position:absolute;top:0;left:0;right:0;height:3px;background:var(--teal);"></div>
+          <div style="font-family:'Syne',sans-serif;font-size:18px;color:var(--teal);margin-bottom:6px;">Mean x̄</div>
+          <div style="font-size:12px;color:rgba(240,250,250,.8);line-height:1.6;">The <strong style="color:var(--white)">most popular measure</strong> of central tendency — the average or most common value in a data set. Sensitive to extreme values (outliers).</div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--teal-light);background:rgba(0,200,160,.08);padding:7px 12px;border-radius:6px;">x̄ = Σxᵢ / n</div>
+        </div>
+        <div style="background:rgba(245,200,66,.08);border:1px solid rgba(245,200,66,.22);border-radius:13px;padding:20px;position:relative;overflow:hidden;">
+          <div style="position:absolute;top:0;left:0;right:0;height:3px;background:var(--gold);"></div>
+          <div style="font-family:'Syne',sans-serif;font-size:18px;color:var(--gold);margin-bottom:6px;">Median</div>
+          <div style="font-size:12px;color:rgba(240,250,250,.8);line-height:1.6;">The <strong style="color:var(--white)">middle score</strong> of a data set in ascending order. Not affected by outliers — a robust measure of center.</div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--gold);background:rgba(245,200,66,.08);padding:7px 12px;border-radius:6px;">50th percentile</div>
+        </div>
+        <div style="background:rgba(255,77,109,.07);border:1px solid rgba(255,77,109,.2);border-radius:13px;padding:20px;position:relative;overflow:hidden;">
+          <div style="position:absolute;top:0;left:0;right:0;height:3px;background:var(--red);"></div>
+          <div style="font-family:'Syne',sans-serif;font-size:18px;color:var(--red);margin-bottom:6px;">Mode</div>
+          <div style="font-size:12px;color:rgba(240,250,250,.8);line-height:1.6;">The <strong style="color:var(--white)">most frequent score or value</strong> in a data set. A data set may have one, more than one, or no mode at all.</div>
+          <div style="margin-top:10px;font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--red);background:rgba(255,77,109,.07);padding:7px 12px;border-radius:6px;">Most frequent value</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+  SLIDE 12 — EJEMPLO (DASHBOARD EMBEBIDO)
+══════════════════════════════════════════════════════════ -->
+<div class="slide" id="slide-12">
+  <div class="dash-header">
+    <div class="dh-bar"></div>
+    <h2>Ejemplo Práctico</h2>
+    <span>— Control de Calidad · Maquiladora Fronteriza · Estadística Descriptiva aplicada</span>
+  </div>
+  <div id="dash-embed">
+    <div class="db">
+      <!-- STAT CARDS -->
+      <div class="row r4">
+        <div class="stat crit" id="db-stat-mean"><label>Media (x̄)</label><div class="val" id="db-v-mean">—</div><div class="sub">Estándar: <span id="db-std-lbl">4.0</span> def/día</div><div class="delta" id="db-d-mean"></div></div>
+        <div class="stat" id="db-stat-med"><label>Mediana</label><div class="val" id="db-v-med">—</div><div class="sub">50% de días bajo este valor</div></div>
+        <div class="stat" id="db-stat-mode"><label>Moda</label><div class="val" id="db-v-mode">—</div><div class="sub">Intervalo más frecuente</div></div>
+        <div class="stat" id="db-stat-sd"><label>Desv. Estándar (s)</label><div class="val" id="db-v-sd">—</div><div class="sub">Varianza: <span id="db-v-var">—</span></div></div>
+      </div>
+      <!-- CHARTS ROW -->
+      <div class="row r21">
+        <div class="dcard">
+          <div class="slbl">Gráfica principal</div>
+          <div style="display:flex;gap:8px;margin-bottom:8px;align-items:center;">
+            <select id="db-chart-type" style="background:var(--bg3);color:var(--text);border:1px solid var(--border);border-radius:5px;padding:4px 8px;font-size:11px;">
+              <option value="line">Serie temporal (línea)</option>
+              <option value="bar">Histograma de frecuencias</option>
+              <option value="scatter">Dispersión</option>
+            </select>
+            <label style="font-size:11px;color:var(--muted);display:flex;align-items:center;gap:5px;">
+              <input type="checkbox" id="db-show-limits" checked style="accent-color:var(--accent)"> Límites
+            </label>
+          </div>
+          <div style="position:relative;height:220px;"><canvas id="db-main-chart"></canvas></div>
+        </div>
+        <div class="dcard">
+          <div class="slbl">Tabla de frecuencias</div>
+          <table class="ftbl">
+            <thead><tr><th>Intervalo</th><th>fi</th><th>fri</th><th>Fi</th><th>Dist.</th></tr></thead>
+            <tbody id="db-freq-body"></tbody>
+            <tfoot><tr style="background:#0a1830">
+              <td style="font-weight:700;color:var(--accent2);padding:5px 7px">TOTAL</td>
+              <td id="db-ft-total" style="font-weight:700;color:var(--accent);padding:5px 7px">—</td>
+              <td style="font-weight:700;color:var(--accent);padding:5px 7px">1.00</td>
+              <td style="color:var(--muted);padding:5px 7px">—</td><td></td>
+            </tr></tfoot>
+          </table>
+        </div>
+      </div>
+      <!-- CONTROLS + DECISION -->
+      <div class="row r12">
+        <div class="ctrl-panel">
+          <div class="slbl">Panel de control</div>
+          <div class="ctrl-grid">
+            <div class="ctrl-item"><label>Estándar máx. <span class="readout" id="db-std-out">4</span></label><input type="range" id="db-standard" min="1" max="15" value="4" step="1"></div>
+            <div class="ctrl-item"><label>Multiplicador ±σ <span class="readout" id="db-sigma-out">3</span>σ</label><input type="range" id="db-sigma-mult" min="1" max="3" value="3" step="1"></div>
+            <div class="ctrl-item"><label>No. intervalos <span class="readout" id="db-bins-out">4</span></label><input type="range" id="db-bins" min="3" max="8" value="4" step="1"></div>
+            <div class="ctrl-item"><label>Tipo de defecto</label><select id="db-defect-type"><option value="all">Todos</option><option value="dim">Dimensional</option><option value="sup">Superficial</option><option value="fun">Funcional</option></select></div>
+          </div>
+          <div class="brow">
+            <button class="btn btn-a" onclick="dbReset()">Restaurar datos</button>
+            <button class="btn" onclick="dbOutlier()">Simular outlier (+18)</button>
+            <button class="btn" onclick="dbImprove()">Simular mejora (s↓)</button>
+          </div>
+        </div>
+        <div class="dcard">
+          <div class="slbl">Diagnóstico del proceso</div>
+          <div id="db-decision-box"></div>
+          <div style="margin-top:10px;">
+            <div style="font-size:9px;color:var(--muted);margin-bottom:5px;">LÍMITES DE CONTROL CALCULADOS</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;">
+              <div style="background:var(--bg3);border-radius:6px;padding:6px;text-align:center;"><div style="font-size:9px;color:var(--muted)">UCL (±<span id="db-sc-sigma">3</span>σ)</div><div style="font-size:14px;font-weight:700;color:var(--red)" id="db-v-ucl">—</div></div>
+              <div style="background:var(--bg3);border-radius:6px;padding:6px;text-align:center;"><div style="font-size:9px;color:var(--muted)">x̄ (Centro)</div><div style="font-size:14px;font-weight:700;color:var(--accent)" id="db-v-cl">—</div></div>
+              <div style="background:var(--bg3);border-radius:6px;padding:6px;text-align:center;"><div style="font-size:9px;color:var(--muted)">LCL (±<span id="db-sc-sigma2">3</span>σ)</div><div style="font-size:14px;font-weight:700;color:var(--green)" id="db-v-lcl">—</div></div>
+            </div>
+            <div style="margin-top:7px;font-size:10px;color:var(--muted)">Puntos fuera de control: <span id="db-v-out" style="color:var(--red);font-weight:700">0</span> de 20</div>
+          </div>
+        </div>
+      </div>
+      <!-- DATA + CHARTS -->
+      <div class="row r2">
+        <div class="dcard">
+          <div class="slbl">Dataset editable — 20 días</div>
+          <div style="font-size:10px;color:var(--muted);margin-bottom:7px;">Clic en cualquier celda para editarla. Los cálculos se actualizan en tiempo real.</div>
+          <div class="sy"><table class="dt"><thead><tr><th>Día</th><th>Turno</th><th>Dimensional</th><th>Superficial</th><th>Funcional</th><th>Total</th><th>Estado</th></tr></thead><tbody id="db-data-body"></tbody></table></div>
+        </div>
+        <div class="dcard" style="display:flex;flex-direction:column;gap:12px;">
+          <div><div class="slbl">Defectos por tipo</div><div style="position:relative;height:140px;"><canvas id="db-type-chart"></canvas></div></div>
+          <div><div class="slbl">Pareto acumulado</div><div style="position:relative;height:140px;"><canvas id="db-pareto-chart"></canvas></div></div>
+        </div>
+      </div>
+      <!-- REACTION PLAN -->
+      <div class="rzone">
+        <div class="slbl">Plan de Reacción — ¿Qué hacemos AHORA?</div>
+        <div id="db-reaction-content"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+  SLIDE 13 — DESCRIPTIVA vs INFERENCIAL
+══════════════════════════════════════════════════════════ -->
+<div class="slide" id="slide-13">
+  <div class="slide-tag">Comparativa</div>
+  <div class="slide-num-bg">11</div>
+  <div class="inner-scroll">
+    <h2 class="section-title" data-reveal>Descriptiva <span>vs</span> Inferencial</h2>
+    <div class="accent-line" data-reveal="fade"></div>
+    <div class="vs-split" data-reveal>
+      <div class="vs-col left">
+        <div class="vs-label">📊 Estadística Descriptiva</div>
+        <ul class="vs-list">
+          <li>Describe los datos que ya tenemos disponibles</li>
+          <li>No realiza predicciones ni extrapolaciones</li>
+          <li>Trabaja con la muestra o población completa</li>
+          <li>Résúmenes numéricos: media, mediana, moda</li>
+          <li>Representación visual: gráficas, tablas, histogramas</li>
+          <li>Objetivo: sintetizar y comunicar información</li>
+          <li>Ejemplo: el gerente analiza el tiempo de espera de clientes durante una semana y lo resume</li>
+        </ul>
+      </div>
+      <div class="vs-divider"><div class="vs-vs">VS</div></div>
+      <div class="vs-col right">
+        <div class="vs-label">🔭 Estadística Inferencial</div>
+        <ul class="vs-list">
+          <li>Hace inferencias sobre una población mayor</li>
+          <li>Utiliza muestras aleatorias representativas</li>
+          <li>Extrae conclusiones generales de datos parciales</li>
+          <li>Pruebas de hipótesis, intervalos de confianza</li>
+          <li>Pertinente cuando examinar toda la población es imposible</li>
+          <li>Objetivo: predecir y generalizar resultados</li>
+          <li>Ejemplo: medir diámetros de una muestra de clavos para concluir sobre todos los fabricados</li>
+        </ul>
+      </div>
+    </div>
+    <div style="margin-top:18px;background:rgba(0,200,160,.07);border:1px solid rgba(0,200,160,.2);border-radius:12px;padding:16px 20px;" data-reveal style="transition-delay:.15s">
+      <p style="font-size:13px;color:rgba(240,250,250,.8);line-height:1.7;">La estadística descriptiva es la <strong style="color:var(--teal)">base fundamental</strong> de cualquier análisis. Antes de inferir, debemos describir con precisión. Ambas ramas son complementarias y esenciales en la gestión empresarial moderna.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+  SLIDE 14 — CONCLUSIÓN
+══════════════════════════════════════════════════════════ -->
+<div class="slide" id="slide-14">
+  <div id="p14" style="position:absolute;inset:0;overflow:hidden;pointer-events:none;"></div>
+  <div class="cover-bg"></div>
+  <div class="cover-grid"></div>
+  <div class="end-wrap">
+    <div class="end-big" data-reveal>
+      Los datos<br>cuentan <span>historias.</span>
+    </div>
+    <p class="end-sub" data-reveal style="transition-delay:.1s">
+      La estadística descriptiva es la rama que nos permite leerlas con claridad. Es la puerta de entrada a cualquier análisis serio, transformando información cruda en conocimiento accionable para la gestión empresarial.
+    </p>
+    <div class="end-tags" data-reveal style="transition-delay:.15s">
+      <span class="tag tag-teal">Media · Mediana · Moda</span>
+      <span class="tag tag-gold">Distribución de Frecuencias</span>
+      <span class="tag tag-teal">Desviación Estándar</span>
+      <span class="tag tag-muted">Varianza</span>
+      <span class="tag tag-gold">Control de Calidad</span>
+      <span class="tag tag-teal">Histogramas</span>
+    </div>
+    <div class="end-credits" data-reveal="scale" style="transition-delay:.2s">
+      <div class="credit-chip">
+        <span>Integrante</span>
+        Martinez Gamboa Eduardo
+      </div>
+      <div class="credit-chip">
+        <span>Integrante</span>
+        Barajas Ramírez Daniel
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════
+  MAIN SCRIPT
+══════════════════════════════════════════════════════════ -->
+<script id="dashboard-source-UNUSED" type="text/plain">
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard — Control de Calidad</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"><\/script>
+<style>
+  :root {
+    --bg: #0a1020; --bg2: #111928; --bg3: #1a2540;
+    --border: #1e3050; --text: #e8f0ff; --muted: #6a8ab0;
+    --accent: #00C8A0; --accent2: #4DDFBF;
+    --green: #00C8A0; --yellow: #F5C842; --red: #FF4D6D; --orange: #FF9F43;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'Space Grotesk', 'Segoe UI', system-ui, sans-serif; font-size: 14px; height: 100vh; overflow-y: auto; }
+  .header { background: #060e1a; border-bottom: 1px solid var(--border); padding: 12px 20px; display: flex; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 10; }
+  .header-bar { width: 4px; height: 28px; background: var(--accent); border-radius: 2px; }
+  .header h1 { font-size: 15px; font-weight: 700; color: var(--text); }
+  .header span { font-size: 11px; color: var(--muted); }
+  .status-pill { margin-left: auto; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 700; border: 1.5px solid; }
+  .main { padding: 16px 20px; display: grid; gap: 14px; }
+  .row { display: grid; gap: 14px; }
+  .r4 { grid-template-columns: repeat(4, 1fr); }
+  .r3 { grid-template-columns: repeat(3, 1fr); }
+  .r2 { grid-template-columns: 1fr 1fr; }
+  .r21 { grid-template-columns: 2fr 1fr; }
+  .r12 { grid-template-columns: 1fr 2fr; }
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .card-title { font-size: 9px; font-weight: 700; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; }
+  .stat { background: #0a1520; border: 1px solid #1a3040; border-radius: 10px; padding: 12px 14px; position: relative; overflow: hidden; }
+  .stat::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; background: var(--accent); }
+  .stat.warn::before { background: var(--orange); }
+  .stat.ok::before { background: var(--green); }
+  .stat.crit::before { background: var(--red); }
+  .stat label { font-size: 9px; font-weight: 700; letter-spacing: .08em; color: var(--muted); text-transform: uppercase; display: block; margin-bottom: 4px; }
+  .stat .val { font-size: 24px; font-weight: 700; color: var(--accent); line-height: 1; }
+  .stat.warn .val { color: var(--orange); }
+  .stat.ok .val { color: var(--green); }
+  .stat.crit .val { color: var(--red); }
+  .stat .sub { font-size: 10px; color: var(--muted); margin-top: 4px; }
+  .stat .delta { font-size: 10px; font-weight: 600; margin-top: 3px; }
+  .controls { background: #0d1525; border: 1px solid #1a3050; border-radius: 10px; padding: 14px; }
+  .ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ctrl-item label { font-size: 10px; color: var(--muted); display: block; margin-bottom: 4px; }
+  .ctrl-item input[type=range] { width: 100%; accent-color: var(--accent); }
+  .ctrl-item select { width: 100%; background: var(--bg3); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 5px 8px; font-size: 12px; }
+  .ctrl-item .readout { font-size: 12px; font-weight: 700; color: var(--accent2); float: right; }
+  .data-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .data-table th { background: #0a1830; color: var(--accent2); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; padding: 7px 8px; text-align: center; border-bottom: 1px solid var(--border); }
+  .data-table td { padding: 5px 8px; text-align: center; border-bottom: 1px solid #1a2a40; color: var(--text); }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: #1a2535; }
+  .data-table td.edit { cursor: pointer; }
+  .data-table input.cell-input { background: #0a1830; border: 1px solid var(--accent); color: var(--text); border-radius: 4px; padding: 2px 5px; width: 46px; text-align: center; font-size: 11px; }
+  .badge { display: inline-block; padding: 2px 7px; border-radius: 10px; font-size: 9px; font-weight: 700; }
+  .badge-ok { background: #0a2a1a; color: var(--green); border: 1px solid var(--green); }
+  .badge-warn { background: #2a1e00; color: var(--yellow); border: 1px solid var(--yellow); }
+  .badge-crit { background: #2a0a15; color: var(--red); border: 1px solid var(--red); }
+  .section-label { font-size: 10px; font-weight: 700; letter-spacing: .1em; color: var(--accent); text-transform: uppercase; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+  .section-label::after { content: ''; flex: 1; height: 1px; background: #1a3050; }
+  .btn { background: transparent; border: 1px solid var(--border); color: var(--text); border-radius: 6px; padding: 6px 12px; font-size: 11px; cursor: pointer; transition: all .15s; }
+  .btn:hover { background: var(--bg3); border-color: var(--accent); color: var(--accent); }
+  .btn-accent { background: var(--accent); border-color: var(--accent); color: #060e1a; font-weight: 700; }
+  .btn-accent:hover { background: #00a880; color: #060e1a; }
+  .btn-row { display: flex; gap: 7px; flex-wrap: wrap; }
+  .freq-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+  .freq-table th { background: #0a1830; color: var(--accent2); font-size: 9px; letter-spacing: .06em; text-transform: uppercase; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+  .freq-table td { padding: 5px 8px; border-bottom: 1px solid #1a2a40; color: var(--text); text-align: center; }
+  .freq-bar { height: 7px; background: var(--accent); border-radius: 4px; opacity: .8; }
+  .scroll-y { max-height: 340px; overflow-y: auto; }
+  .scroll-y::-webkit-scrollbar { width: 3px; }
+  .scroll-y::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  .decision { border-left: 3px solid; border-radius: 0 8px 8px 0; padding: 10px 14px; margin-top: 8px; }
+  .decision.ok { border-color: var(--green); background: #0a1a10; }
+  .decision.warn { border-color: var(--yellow); background: #1a1500; }
+  .decision.crit { border-color: var(--red); background: #1a0510; }
+  .decision .d-title { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 3px; }
+  .decision.ok .d-title { color: var(--green); }
+  .decision.warn .d-title { color: var(--yellow); }
+  .decision.crit .d-title { color: var(--red); }
+  .decision .d-body { font-size: 11px; color: var(--muted); line-height: 1.5; }
+  .reaction-zone { background: #080e18; border: 1px solid #1a2a40; border-radius: 10px; padding: 16px 18px; }
+  .reaction-header { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+  .reaction-header .rh-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+  .reaction-header .rh-icon.ok { background: #0a2a1a; }
+  .reaction-header .rh-icon.warn { background: #2a1e00; }
+  .reaction-header .rh-icon.crit { background: #2a0510; }
+  .reaction-header .rh-label { font-size: 9px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+  .rh-title { font-size: 13px; font-weight: 700; }
+  .rh-title.ok { color: var(--green); } .rh-title.warn { color: var(--yellow); } .rh-title.crit { color: var(--red); }
+  .reaction-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .reaction-step { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; }
+  .reaction-step .rs-num { width: 20px; height: 20px; border-radius: 50%; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; margin-bottom: 6px; }
+  .reaction-step.ok .rs-num { background: #0a2a1a; color: var(--green); }
+  .reaction-step.warn .rs-num { background: #2a1e00; color: var(--yellow); }
+  .reaction-step.crit .rs-num { background: #2a0510; color: var(--red); }
+  .reaction-step .rs-time { font-size: 8px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+  .reaction-step .rs-action { font-size: 11px; font-weight: 600; color: var(--text); margin-bottom: 3px; line-height: 1.3; }
+  .reaction-step .rs-who { font-size: 9px; color: var(--muted); }
+  .reaction-step .rs-detail { font-size: 10px; color: var(--muted); margin-top: 5px; line-height: 1.4; border-top: 1px solid #1e3050; padding-top: 5px; }
+  .reaction-kpi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-top: 12px; }
+  .kpi-box { background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; }
+  .kpi-box .kpi-label { font-size: 8px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin-bottom: 3px; }
+  .kpi-box .kpi-val { font-size: 16px; font-weight: 700; }
+  .kpi-box .kpi-sub { font-size: 9px; color: var(--muted); margin-top: 2px; }
+  .kpi-box.ok .kpi-val { color: var(--green); }
+  .kpi-box.warn .kpi-val { color: var(--yellow); }
+  .kpi-box.crit .kpi-val { color: var(--red); }
+  .timeline-bar { display: flex; align-items: center; margin-top: 12px; border-radius: 6px; overflow: hidden; height: 24px; }
+  .tl-seg { height: 100%; display: flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 700; color: #fff; }
+  .tl-seg.t0 { background: #FF4D6D; } .tl-seg.t1 { background: #FF9F43; } .tl-seg.t2 { background: #00C8A0; } .tl-seg.t3 { background: #F5C842; }
+  .tl-label { font-size: 9px; color: var(--muted); margin-top: 4px; display: flex; justify-content: space-between; }
+<\/style>
+<\/head>
+<body>
+<div class="header">
+  <div class="header-bar"><\/div>
+  <div>
+    <h1>Control de Calidad — Maquiladora Fronteriza<\/h1>
+    <span>Estadística Descriptiva · Mexicali B.C. · 50 piezas/día × 20 días<\/span>
+  <\/div>
+  <div id="status-pill" class="status-pill"><\/div>
+<\/div>
+<div class="main">
+  <div class="row r4">
+    <div class="stat crit" id="stat-mean"><label>Media (x̄)<\/label><div class="val" id="v-mean">—<\/div><div class="sub">Estándar: <span id="std-lbl">4.0<\/span> def/día<\/div><div class="delta" id="d-mean"><\/div><\/div>
+    <div class="stat" id="stat-med"><label>Mediana<\/label><div class="val" id="v-med">—<\/div><div class="sub">50% de días bajo este valor<\/div><\/div>
+    <div class="stat" id="stat-mode"><label>Moda<\/label><div class="val" id="v-mode">—<\/div><div class="sub">Intervalo más frecuente<\/div><\/div>
+    <div class="stat" id="stat-sd"><label>Desv. Estándar (s)<\/label><div class="val" id="v-sd">—<\/div><div class="sub">Varianza: <span id="v-var">—<\/span><\/div><\/div>
+  <\/div>
+  <div class="row r21">
+    <div class="card">
+      <div class="section-label">Gráfica principal<\/div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;align-items:center;">
+        <select id="chart-type" style="background:var(--bg3);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:5px 9px;font-size:11px;">
+          <option value="line">Serie temporal (línea)<\/option>
+          <option value="bar">Histograma de frecuencias<\/option>
+          <option value="scatter">Dispersión<\/option>
+        <\/select>
+        <label style="font-size:11px;color:var(--muted);display:flex;align-items:center;gap:5px;">
+          <input type="checkbox" id="show-limits" checked style="accent-color:var(--accent)"> Límites de control
+        <\/label>
+      <\/div>
+      <div style="position:relative;height:240px;"><canvas id="main-chart"><\/canvas><\/div>
+    <\/div>
+    <div class="card">
+      <div class="section-label">Tabla de frecuencias<\/div>
+      <table class="freq-table">
+        <thead><tr><th>Intervalo<\/th><th>fi<\/th><th>fri<\/th><th>Fi<\/th><th>Dist.<\/th><\/tr><\/thead>
+        <tbody id="freq-body"><\/tbody>
+        <tfoot><tr style="background:#0a1830">
+          <td style="font-weight:700;color:var(--accent2);padding:6px 8px">TOTAL<\/td>
+          <td id="ft-total" style="font-weight:700;color:var(--accent);padding:6px 8px">—<\/td>
+          <td style="font-weight:700;color:var(--accent);padding:6px 8px">1.00<\/td>
+          <td style="color:var(--muted);padding:6px 8px">—<\/td><td><\/td>
+        <\/tr><\/tfoot>
+      <\/table>
+    <\/div>
+  <\/div>
+  <div class="row r12">
+    <div class="controls">
+      <div class="section-label">Panel de control<\/div>
+      <div class="ctrl-grid">
+        <div class="ctrl-item">
+          <label>Estándar máx. aceptable <span class="readout" id="std-out">4<\/span><\/label>
+          <input type="range" id="standard" min="1" max="15" value="4" step="1">
+        <\/div>
+        <div class="ctrl-item">
+          <label>Multiplicador ±σ <span class="readout" id="sigma-out">3<\/span>σ<\/label>
+          <input type="range" id="sigma-mult" min="1" max="3" value="3" step="1">
+        <\/div>
+        <div class="ctrl-item">
+          <label>No. intervalos <span class="readout" id="bins-out">4<\/span><\/label>
+          <input type="range" id="bins" min="3" max="8" value="4" step="1">
+        <\/div>
+        <div class="ctrl-item">
+          <label>Tipo de defecto<\/label>
+          <select id="defect-type">
+            <option value="all">Todos los tipos<\/option>
+            <option value="dim">Dimensional<\/option>
+            <option value="sup">Superficial<\/option>
+            <option value="fun">Funcional<\/option>
+          <\/select>
+        <\/div>
+      <\/div>
+      <div style="margin-top:12px;" class="btn-row">
+        <button class="btn btn-accent" onclick="resetData()">Restaurar datos<\/button>
+        <button class="btn" onclick="addOutlier()">Simular outlier (+18)<\/button>
+        <button class="btn" onclick="simulateImproved()">Simular mejora (s↓)<\/button>
+      <\/div>
+    <\/div>
+    <div class="card">
+      <div class="section-label">Diagnóstico del proceso<\/div>
+      <div id="decision-box"><\/div>
+      <div style="margin-top:12px;">
+        <div style="font-size:10px;color:var(--muted);margin-bottom:5px;">LÍMITES DE CONTROL CALCULADOS<\/div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;">
+          <div style="background:var(--bg3);border-radius:6px;padding:7px;text-align:center;">
+            <div style="font-size:9px;color:var(--muted)">UCL (±<span id="sc-sigma">3<\/span>σ)<\/div>
+            <div style="font-size:15px;font-weight:700;color:var(--red)" id="v-ucl">—<\/div>
+          <\/div>
+          <div style="background:var(--bg3);border-radius:6px;padding:7px;text-align:center;">
+            <div style="font-size:9px;color:var(--muted)">x̄ (Centro)<\/div>
+            <div style="font-size:15px;font-weight:700;color:var(--accent)" id="v-cl">—<\/div>
+          <\/div>
+          <div style="background:var(--bg3);border-radius:6px;padding:7px;text-align:center;">
+            <div style="font-size:9px;color:var(--muted)">LCL (±<span id="sc-sigma2">3<\/span>σ)<\/div>
+            <div style="font-size:15px;font-weight:700;color:var(--green)" id="v-lcl">—<\/div>
+          <\/div>
+        <\/div>
+        <div style="margin-top:8px;font-size:11px;color:var(--muted)">Puntos fuera de control: <span id="v-out" style="color:var(--red);font-weight:700">0<\/span> de 20<\/div>
+      <\/div>
+    <\/div>
+  <\/div>
+  <div class="row r2">
+    <div class="card">
+      <div class="section-label">Dataset editable — 20 días<\/div>
+      <div style="font-size:10px;color:var(--muted);margin-bottom:8px;">Clic en cualquier celda para editar. Los cálculos se actualizan en tiempo real.<\/div>
+      <div class="scroll-y">
+        <table class="data-table">
+          <thead><tr><th>Día<\/th><th>Turno<\/th><th>Dimensional<\/th><th>Superficial<\/th><th>Funcional<\/th><th>Total<\/th><th>Estado<\/th><\/tr><\/thead>
+          <tbody id="data-body"><\/tbody>
+        <\/table>
+      <\/div>
+    <\/div>
+    <div class="card" style="display:flex;flex-direction:column;gap:14px;">
+      <div>
+        <div class="section-label">Defectos por tipo<\/div>
+        <div style="position:relative;height:160px;"><canvas id="type-chart"><\/canvas><\/div>
+      <\/div>
+      <div>
+        <div class="section-label">Pareto acumulado<\/div>
+        <div style="position:relative;height:160px;"><canvas id="pareto-chart"><\/canvas><\/div>
+      <\/div>
+    <\/div>
+  <\/div>
+  <div class="reaction-zone">
+    <div class="section-label">Plan de Reacción — ¿Qué hacemos AHORA?<\/div>
+    <div id="reaction-content"><\/div>
+  <\/div>
+<\/div>
+<script>
+const RAW=[{day:1,shift:'A',dim:1,sup:1,fun:0},{day:2,shift:'B',dim:2,sup:1,fun:0},{day:3,shift:'C',dim:1,sup:2,fun:0},{day:4,shift:'A',dim:2,sup:1,fun:1},{day:5,shift:'B',dim:3,sup:1,fun:1},{day:6,shift:'C',dim:2,sup:2,fun:2},{day:7,shift:'A',dim:3,sup:2,fun:2},{day:8,shift:'B',dim:4,sup:2,fun:1},{day:9,shift:'C',dim:3,sup:3,fun:2},{day:10,shift:'A',dim:2,sup:1,fun:0},{day:11,shift:'B',dim:3,sup:1,fun:0},{day:12,shift:'C',dim:2,sup:2,fun:2},{day:13,shift:'A',dim:3,sup:2,fun:1},{day:14,shift:'B',dim:4,sup:2,fun:1},{day:15,shift:'C',dim:3,sup:3,fun:1},{day:16,shift:'A',dim:4,sup:3,fun:2},{day:17,shift:'B',dim:5,sup:3,fun:2},{day:18,shift:'C',dim:4,sup:4,fun:2},{day:19,shift:'A',dim:3,sup:1,fun:0},{day:20,shift:'B',dim:3,sup:1,fun:0}];
+let data=RAW.map(r=>({...r}));
+let mainChart=null,typeChart=null,paretoChart=null;
+function total(r){return r.dim+r.sup+r.fun;}
+function getFiltered(){const t=document.getElementById('defect-type').value;return data.map(r=>{if(t==='dim')return{...r,_val:r.dim};if(t==='sup')return{...r,_val:r.sup};if(t==='fun')return{...r,_val:r.fun};return{...r,_val:total(r)};});}
+function calcStats(vals){const n=vals.length;const mean=vals.reduce((a,b)=>a+b,0)/n;const sorted=[...vals].sort((a,b)=>a-b);const med=n%2===0?(sorted[n/2-1]+sorted[n/2])/2:sorted[Math.floor(n/2)];const vari=vals.reduce((s,v)=>s+Math.pow(v-mean,2),0)/(n-1);const sd=Math.sqrt(vari);return{mean,med,sd,vari,n};}
+function modeInterval(vals,bins){const{intervals}=buildFreq(vals,bins);let maxFi=0,maxI='';intervals.forEach(iv=>{if(iv.fi>maxFi){maxFi=iv.fi;maxI=iv.label;}});return maxI;}
+function buildFreq(vals,bins){const mn=Math.min(...vals),mx=Math.max(...vals);const w=(mx-mn)/bins;const intervals=[];for(let i=0;i<bins;i++){const lo=mn+i*w,hi=lo+w;const label=i<bins-1?`[${lo.toFixed(0)}–${hi.toFixed(0)})`:`[${lo.toFixed(0)}–${hi.toFixed(0)}]`;const fi=vals.filter(v=>i<bins-1?v>=lo&&v<hi:v>=lo&&v<=hi).length;intervals.push({label,lo,hi,fi});}let cumFi=0;intervals.forEach(iv=>{cumFi+=iv.fi;iv.Fi=cumFi;iv.fri=iv.fi/vals.length;});return{intervals,mn,mx,w};}
+function updateStats(){const filtered=getFiltered();const vals=filtered.map(r=>r._val);const std=parseInt(document.getElementById('standard').value);const sigMult=parseInt(document.getElementById('sigma-mult').value);const bins=parseInt(document.getElementById('bins').value);const{mean,med,sd,vari}=calcStats(vals);const ucl=mean+sigMult*sd,lcl=Math.max(0,mean-sigMult*sd);const outPts=vals.filter(v=>v>ucl||v<lcl).length;const mo=modeInterval(vals,bins);
+document.getElementById('v-mean').textContent=mean.toFixed(2);document.getElementById('v-med').textContent=med.toFixed(1);document.getElementById('v-mode').textContent=mo;document.getElementById('v-sd').textContent=sd.toFixed(2);document.getElementById('v-var').textContent=vari.toFixed(2);document.getElementById('std-lbl').textContent=std+'.0';document.getElementById('v-ucl').textContent=ucl.toFixed(2);document.getElementById('v-cl').textContent=mean.toFixed(2);document.getElementById('v-lcl').textContent=lcl.toFixed(2);document.getElementById('v-out').textContent=outPts;document.getElementById('sc-sigma').textContent=sigMult;document.getElementById('sc-sigma2').textContent=sigMult;
+const meanCard=document.getElementById('stat-mean');meanCard.className='stat '+(mean>std*1.5?'crit':mean>std?'warn':'ok');const sdCard=document.getElementById('stat-sd');sdCard.className='stat '+(sd>3?'crit':sd>2?'warn':'ok');const delta=((mean-std)/std*100);document.getElementById('d-mean').innerHTML=`<span style="color:${mean>std?'var(--red)':'var(--green)'}">${mean>std?'▲':'▼'} ${Math.abs(delta).toFixed(0)}% vs estándar<\/span>`;
+const pill=document.getElementById('status-pill');if(mean<=std&&sd<1.5){pill.textContent='PROCESO BAJO CONTROL';pill.style.borderColor='var(--green)';pill.style.color='var(--green)';}else if(mean>std*1.5||outPts>4){pill.textContent='FUERA DE CONTROL';pill.style.borderColor='var(--red)';pill.style.color='var(--red)';}else{pill.textContent='ADVERTENCIA';pill.style.borderColor='var(--orange)';pill.style.color='var(--orange)';}
+const db=document.getElementById('decision-box');let cls,title,body;if(mean<=std&&sd<1.5){cls='ok';title='Proceso estable';body=`x̄=${mean.toFixed(2)} ≤ estándar=${std}. DS=${sd.toFixed(2)} indica variabilidad baja.`;}else if(mean>std*1.5||outPts>5){cls='crit';title='Acción correctiva urgente';body=`x̄=${mean.toFixed(2)} supera ${((mean/std-1)*100).toFixed(0)}% el estándar. ${outPts} días fuera de límites.`;}else{cls='warn';title='Monitoreo reforzado';body=`x̄=${mean.toFixed(2)} supera el estándar de ${std}. DS=${sd.toFixed(2)} variabilidad moderada.`;}
+db.innerHTML=`<div class="decision ${cls}"><div class="d-title">${title}<\/div><div class="d-body">${body}<\/div><\/div>`;
+const{intervals}=buildFreq(vals,bins);const tbody=document.getElementById('freq-body');tbody.innerHTML='';const maxFi=Math.max(...intervals.map(i=>i.fi));intervals.forEach(iv=>{const pct=Math.round(iv.fri*100);tbody.innerHTML+=`<tr><td style="font-weight:600;color:var(--accent2)">${iv.label}<\/td><td>${iv.fi}<\/td><td>${iv.fri.toFixed(2)}<\/td><td>${iv.Fi}<\/td><td style="width:70px"><div class="freq-bar" style="width:${Math.round(iv.fi/maxFi*100)}%;min-width:4px"><\/div><\/td><\/tr>`;});document.getElementById('ft-total').textContent=vals.length;
+updateMainChart(vals,mean,ucl,lcl,std);updateTypeChart();updateParetoChart();renderReactionPlan(mean,sd,ucl,lcl,outPts,std,vals);}
+function updateMainChart(vals,mean,ucl,lcl,std){const type=document.getElementById('chart-type').value;const showLimits=document.getElementById('show-limits').checked;const labels=vals.map((_,i)=>'D'+(i+1));const bins=parseInt(document.getElementById('bins').value);if(mainChart){mainChart.destroy();mainChart=null;}const ctx=document.getElementById('main-chart').getContext('2d');
+if(type==='bar'){const{intervals}=buildFreq(vals,bins);mainChart=new Chart(ctx,{type:'bar',data:{labels:intervals.map(i=>i.label),datasets:[{label:'Frecuencia',data:intervals.map(i=>i.fi),backgroundColor:'rgba(0,200,160,0.6)',borderColor:'#00C8A0',borderWidth:1,categoryPercentage:1.0,barPercentage:0.98}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'#1a2a40'},ticks:{color:'#6a8ab0'}},y:{grid:{color:'#1a2a40'},ticks:{color:'#6a8ab0'},beginAtZero:true}}}});}
+else if(type==='scatter'){mainChart=new Chart(ctx,{type:'scatter',data:{datasets:[{label:'Defectos/día',data:vals.map((v,i)=>({x:i+1,y:v})),backgroundColor:vals.map(v=>v>ucl||v<lcl?'#FF4D6D':'rgba(0,200,160,0.7)'),pointRadius:6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'#1a2a40'},ticks:{color:'#6a8ab0'}},y:{grid:{color:'#1a2a40'},ticks:{color:'#6a8ab0'},beginAtZero:true}}}});}
+else{const ds=[{label:'Defectos/día',data:vals,borderColor:'#00C8A0',backgroundColor:'rgba(0,200,160,0.06)',borderWidth:2,pointRadius:vals.map(v=>v>ucl||v<lcl?7:4),pointBackgroundColor:vals.map(v=>v>ucl?'#FF4D6D':v<lcl?'#00C8A0':'#4DDFBF'),tension:0.3,fill:true}];if(showLimits){ds.push({label:'UCL',data:Array(vals.length).fill(parseFloat(ucl.toFixed(2))),borderColor:'#FF4D6D',borderDash:[6,3],borderWidth:1.5,pointRadius:0,fill:false});ds.push({label:'x̄',data:Array(vals.length).fill(parseFloat(mean.toFixed(2))),borderColor:'#4DDFBF',borderDash:[4,4],borderWidth:1.5,pointRadius:0,fill:false});ds.push({label:'LCL',data:Array(vals.length).fill(parseFloat(Math.max(0,lcl).toFixed(2))),borderColor:'#00C8A0',borderDash:[6,3],borderWidth:1.5,pointRadius:0,fill:false});ds.push({label:'Estándar',data:Array(vals.length).fill(std),borderColor:'#F5C842',borderDash:[3,3],borderWidth:1,pointRadius:0,fill:false});}
+mainChart=new Chart(ctx,{type:'line',data:{labels,datasets:ds},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:showLimits,labels:{color:'#6a8ab0',boxWidth:14,font:{size:10}}}},scales:{x:{grid:{color:'#1a2a40'},ticks:{color:'#6a8ab0'}},y:{grid:{color:'#1a2a40'},ticks:{color:'#6a8ab0'},beginAtZero:true}}}});}}
+function updateTypeChart(){if(typeChart){typeChart.destroy();typeChart=null;}const totalDim=data.reduce((s,r)=>s+r.dim,0);const totalSup=data.reduce((s,r)=>s+r.sup,0);const totalFun=data.reduce((s,r)=>s+r.fun,0);const ctx=document.getElementById('type-chart').getContext('2d');typeChart=new Chart(ctx,{type:'doughnut',data:{labels:['Dimensional','Superficial','Funcional'],datasets:[{data:[totalDim,totalSup,totalFun],backgroundColor:['#00C8A0','#F5C842','#FF4D6D'],borderColor:'#111928',borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#6a8ab0',boxWidth:10,font:{size:10}}}}}});}
+function updateParetoChart(){if(paretoChart){paretoChart.destroy();paretoChart=null;}const totalDim=data.reduce((s,r)=>s+r.dim,0);const totalSup=data.reduce((s,r)=>s+r.sup,0);const totalFun=data.reduce((s,r)=>s+r.fun,0);const gt=totalDim+totalSup+totalFun;const sorted=[{l:'Dimensional',v:totalDim},{l:'Superficial',v:totalSup},{l:'Funcional',v:totalFun}].sort((a,b)=>b.v-a.v);let cum=0;const cumPct=sorted.map(s=>{cum+=s.v/gt*100;return parseFloat(cum.toFixed(1));});const ctx=document.getElementById('pareto-chart').getContext('2d');paretoChart=new Chart(ctx,{type:'bar',data:{labels:sorted.map(s=>s.l),datasets:[{type:'bar',label:'Defectos',data:sorted.map(s=>s.v),backgroundColor:'rgba(0,200,160,0.65)',borderColor:'#00C8A0',borderWidth:1,yAxisID:'y'},{type:'line',label:'% Acumulado',data:cumPct,borderColor:'#F5C842',borderWidth:2,pointRadius:4,pointBackgroundColor:'#F5C842',yAxisID:'y2'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'#1a2a40'},ticks:{color:'#6a8ab0'}},y:{grid:{color:'#1a2a40'},ticks:{color:'#6a8ab0'},beginAtZero:true},y2:{position:'right',min:0,max:100,grid:{display:false},ticks:{color:'#F5C842',callback:v=>v+'%'}}}}});}
+function renderTable(){const tbody=document.getElementById('data-body');tbody.innerHTML='';const std=parseInt(document.getElementById('standard').value);data.forEach((r,i)=>{const tot=total(r);const cls=tot>std*1.5?'badge-crit':tot>std?'badge-warn':'badge-ok';const lbl=tot>std*1.5?'CRÍTICO':tot>std?'ALTO':'OK';tbody.innerHTML+=`<tr><td style="font-weight:600;color:var(--accent2)">D${r.day}<\/td><td>${r.shift}<\/td><td class="edit" onclick="editCell(${i},'dim')" id="c-${i}-dim">${r.dim}<\/td><td class="edit" onclick="editCell(${i},'sup')" id="c-${i}-sup">${r.sup}<\/td><td class="edit" onclick="editCell(${i},'fun')" id="c-${i}-fun">${r.fun}<\/td><td style="font-weight:700;color:${tot>std?'var(--red)':'var(--green)'}">${tot}<\/td><td><span class="badge ${cls}">${lbl}<\/span><\/td><\/tr>`;});}
+function editCell(i,field){const cell=document.getElementById(`c-${i}-${field}`);const cur=data[i][field];cell.innerHTML=`<input class="cell-input" type="number" min="0" max="30" value="${cur}" id="inp-${i}-${field}" autofocus>`;const inp=document.getElementById(`inp-${i}-${field}`);inp.focus();inp.select();inp.addEventListener('blur',()=>commitEdit(i,field));inp.addEventListener('keydown',e=>{if(e.key==='Enter')inp.blur();if(e.key==='Escape'){renderTable();updateStats();}});}
+function commitEdit(i,field){const inp=document.getElementById(`inp-${i}-${field}`);if(!inp)return;const val=Math.max(0,parseInt(inp.value)||0);data[i][field]=val;renderTable();updateStats();}
+function resetData(){data=RAW.map(r=>({...r}));renderTable();updateStats();}
+function addOutlier(){const idx=Math.floor(Math.random()*20);data[idx].dim+=10;data[idx].sup+=5;data[idx].fun+=3;renderTable();updateStats();}
+function simulateImproved(){data=data.map(r=>({...r,dim:Math.max(0,Math.round(r.dim*0.5)),sup:Math.max(0,Math.round(r.sup*0.5)),fun:Math.max(0,Math.round(r.fun*0.5))}));renderTable();updateStats();}
+function renderReactionPlan(mean,sd,ucl,lcl,outPts,std,vals){const container=document.getElementById('reaction-content');let worstIdx=0,worstVal=0;vals.forEach((v,i)=>{if(v>worstVal){worstVal=v;worstIdx=i;}});const worstDay=data[worstIdx];const worstShift=worstDay?worstDay.shift:'?';const worstDayNum=worstIdx+1;const totalDim=data.reduce((s,r)=>s+r.dim,0);const totalSup=data.reduce((s,r)=>s+r.sup,0);const totalFun=data.reduce((s,r)=>s+r.fun,0);const maxType=totalDim>=totalSup&&totalDim>=totalFun?'Dimensional':totalSup>=totalFun?'Superficial':'Funcional';const maxTypePct=Math.round(Math.max(totalDim,totalSup,totalFun)/(totalDim+totalSup+totalFun)*100);const first5=vals.slice(0,5).reduce((a,b)=>a+b,0)/5;const last5=vals.slice(-5).reduce((a,b)=>a+b,0)/5;const trending=last5>first5*1.2?'ascendente ⚠':last5<first5*0.8?'descendente ✓':'estable';const deltaStd=((mean-std)/std*100).toFixed(0);const isOutlier=outPts<=1&&mean>std;
+let cls,icon,stateTitle,steps,kpis,tlLabel;
+if(mean<=std&&sd<1.5){cls='ok';icon='✅';stateTitle='Proceso Estable — Mantener y Documentar';steps=[{time:'Inmediato (0–1 h)',action:'Confirmar lectura',who:'Operador de turno',detail:`Verificar que el sensor/contador del Día ${worstDayNum} esté calibrado. x̄=${mean.toFixed(2)} ≤ estándar=${std}.`},{time:'Mismo día',action:'Registrar condiciones',who:'Supervisor',detail:`Documentar configuración de máquina, lote de material. Turno: ${worstShift}. Línea base establecida.`},{time:'Esta semana',action:'Auditoría preventiva',who:'Jefe de Calidad',detail:`Calibración de equipo. DS=${sd.toFixed(2)} — variabilidad baja. Programar mantenimiento preventivo.`},{time:'Este mes',action:'Reducir estándar',who:'Gerente + Ing. Calidad',detail:`Si estable por 10 días más, proponer reducir el estándar de ${std} a ${Math.max(1,std-1)} defectos/día.`}];kpis=[{label:'Capacidad del proceso',val:(std/mean).toFixed(2)+'x',sub:'Margen sobre estándar',cls:'ok'},{label:'Días bajo control',val:(20-outPts)+'/20',sub:'Días dentro de límites',cls:'ok'},{label:'Tipo dominante',val:maxType,sub:`${maxTypePct}% del total`,cls:'ok'}];tlLabel=['Detección','Verificación (1h)','Documentar (hoy)','Mejora continua'];}
+else if(mean>std*1.5||outPts>4){cls='crit';icon='🚨';stateTitle='Proceso Fuera de Control — Acción Correctiva URGENTE';steps=[{time:'INMEDIATO (0–15 min)',action:isOutlier?'Aislar lote sospechoso':'Reducir velocidad de línea',who:'Operador + Supervisor',detail:isOutlier?`D${worstDayNum} Turno ${worstShift}: ${worstVal} defectos. Separar lote físicamente. Etiqueta roja.`:`${outPts} días fuera de UCL=${ucl.toFixed(1)}. Reducir producción 50%. Avisar al supervisor.`},{time:'15–60 min',action:'Estratificación inmediata',who:'Ing. de Calidad',detail:`${maxType}=${maxTypePct}% del problema. Revisar máquina/herramental. Turno ${worstShift} tiene el peor día.`},{time:'1–4 horas',action:'Inspección 100%',who:'Calidad + Producción',detail:`Inspeccionar pieza por pieza. Calcular defectos reales. Actualizar tabla con valores verificados.`},{time:'24–48 horas',action:'Diagrama causa-raíz',who:'Equipo Kaizen',detail:`Ishikawa: ¿Máquina? ¿Método? ¿Mano de obra (Turno ${worstShift})? ¿Material? Tendencia ${trending}.`}];kpis=[{label:'Exceso sobre estándar',val:'+'+Math.abs(deltaStd)+'%',sub:`x̄=${mean.toFixed(2)} vs std=${std}`,cls:'crit'},{label:'Días fuera de control',val:outPts+'/20',sub:`UCL=${ucl.toFixed(1)} def/día`,cls:'crit'},{label:'Causa probable',val:maxType,sub:`Concentra ${maxTypePct}% — atacar primero`,cls:'crit'}];tlLabel=['PARO/ALERTA (15m)','Estratificar (1h)','Inspección 100% (4h)','Causa raíz (48h)'];}
+else{cls='warn';icon='⚠️';stateTitle='Advertencia — Intervención Preventiva Requerida';steps=[{time:'Hoy (turno actual)',action:'Aumentar frecuencia de muestreo',who:'Operador de turno',detail:`De muestreo al final del turno → cada 2 horas. x̄=${mean.toFixed(2)} supera estándar=${std}.`},{time:'Hoy (fin de turno)',action:'Carta de control manual',who:'Supervisor',detail:`Graficar cada medición. Si 2 puntos superan UCL=${ucl.toFixed(1)}, escalar a CRÍTICO. No esperar.`},{time:'Mañana',action:`Auditar defectos ${maxType}`,who:'Ing. de Calidad',detail:`${maxType}=${maxTypePct}% del total. Revisar setup, herramientas. Turno ${worstShift} (D${worstDayNum}: ${worstVal} def).`},{time:'Esta semana',action:'Plan de acción 5W2H',who:'Jefe de Planta',detail:`¿Qué? Reducir x̄ a ≤${std}. ¿Quién? Ing. Calidad. ¿Cuándo? 5 días. Tendencia ${trending}.`}];kpis=[{label:'Desviación vs estándar',val:(mean>std?'+':'')+deltaStd+'%',sub:`Meta: reducir a ≤${std} def/día`,cls:'warn'},{label:'Señales de alerta',val:outPts+' días',sub:'Superaron UCL='+ucl.toFixed(1),cls:'warn'},{label:'Prioridad de ataque',val:maxType,sub:`Pareto: ${maxTypePct}% del problema`,cls:'warn'}];tlLabel=['Muestreo ↑ (hoy)','Carta control (turno)','Auditoría (mañana)','Plan 5W2H (semana)'];}
+const stepsHTML=steps.map((s,i)=>`<div class="reaction-step ${cls}"><div class="rs-num">${i+1}<\/div><div class="rs-time">${s.time}<\/div><div class="rs-action">${s.action}<\/div><div class="rs-who">👤 ${s.who}<\/div><div class="rs-detail">${s.detail}<\/div><\/div>`).join('');
+const kpisHTML=kpis.map(k=>`<div class="kpi-box ${k.cls}"><div class="kpi-label">${k.label}<\/div><div class="kpi-val">${k.val}<\/div><div class="kpi-sub">${k.sub}<\/div><\/div>`).join('');
+const tlWidths=cls==='crit'?[25,25,30,20]:cls==='warn'?[20,25,30,25]:[10,20,35,35];
+const tlColors=['t0','t1','t2','t3'];
+const timelineHTML=`<div class="timeline-bar">${tlWidths.map((w,i)=>`<div class="tl-seg ${tlColors[i]}" style="width:${w}%">${tlLabel[i].split('(')[0].trim()}<\/div>`).join('')}<\/div><div class="tl-label">${tlLabel.map(l=>`<span>${l}<\/span>`).join('')}<\/div>`;
+container.innerHTML=`<div class="reaction-header"><div class="rh-icon ${cls}">${icon}<\/div><div><div class="rh-label">Estado actual del proceso<\/div><div class="rh-title ${cls}">${stateTitle}<\/div><\/div><\/div><div class="reaction-grid">${stepsHTML}<\/div><div class="reaction-kpi">${kpisHTML}<\/div><div style="margin-top:12px;"><div style="font-size:9px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:5px;">LÍNEA DE TIEMPO DE RESPUESTA<\/div>${timelineHTML}<\/div>`;}
+['standard','sigma-mult','bins'].forEach(id=>{document.getElementById(id).addEventListener('input',function(){const outId=id==='standard'?'std-out':id==='sigma-mult'?'sigma-out':'bins-out';document.getElementById(outId).textContent=this.value;renderTable();updateStats();});});
+document.getElementById('chart-type').addEventListener('change',updateStats);
+document.getElementById('show-limits').addEventListener('change',updateStats);
+document.getElementById('defect-type').addEventListener('change',updateStats);
+renderTable();updateStats();
+<\/script>
+<\/body>
+<\/html>
+</script>
+
+<!-- ══════════════════════════════════════════════════════════
+  MAIN PRESENTATION SCRIPT
+══════════════════════════════════════════════════════════ -->
+<script>
+const slides = document.querySelectorAll('.slide');
+const total_slides = slides.length;
+let current = 0;
+let transitioning = false;
+
+// Build nav dots
+const dotsContainer = document.getElementById('dotsContainer');
+slides.forEach((_,i)=>{
+  const d = document.createElement('div');
+  d.className='dot'+(i===0?' active':'');
+  d.addEventListener('click',()=>goTo(i));
+  dotsContainer.appendChild(d);
+});
+
+const overlay = document.getElementById('trans-overlay');
+
+
+function goTo(n){
+  if(n<0||n>=total_slides||transitioning||n===current) return;
+  transitioning = true;
+  overlay.className='wipe-in';
+  setTimeout(()=>{
+    slides[current].classList.remove('active');
+    current = n;
+    slides[current].classList.add('active');
+    updateUI();
+    overlay.className='wipe-out';
+    setTimeout(()=>{
+      overlay.className='';
+      triggerReveals();
+      // Init CT chart when on slide 11 (index 10)
+      if(current===10) initCTChart();
+      // Init dashboard when on slide 12 (index 11)
+      if(current===11 && !dbInited) { dbInited=true; dbRenderTable(); dbUpdateStats(); }
+      transitioning=false;
+    }, 420);
+  }, 380);
+}
+
+function updateUI(){
+  document.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('active',i===current));
+  document.getElementById('counter').textContent=`${current+1} / ${total_slides}`;
+  document.getElementById('topBar').style.width=`${((current+1)/total_slides)*100}%`;
+}
+
+function triggerReveals(){
+  const slide = slides[current];
+  const els = slide.querySelectorAll('[data-reveal]');
+  els.forEach(el=>el.classList.remove('revealed'));
+  els.forEach((el,i)=>{
+    const baseDelay = parseFloat(el.style.transitionDelay || '0') * 1000;
+    setTimeout(()=>el.classList.add('revealed'), 80 + baseDelay);
+  });
+}
+
+// Keyboard
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key===' ') { e.preventDefault(); goTo(current+1); }
+  if(e.key==='ArrowLeft') { e.preventDefault(); goTo(current-1); }
+});
+
+// Touch swipe
+let tx=0;
+document.addEventListener('touchstart',e=>tx=e.touches[0].clientX);
+document.addEventListener('touchend',e=>{
+  const dx=e.changedTouches[0].clientX-tx;
+  if(Math.abs(dx)>50) dx<0?goTo(current+1):goTo(current-1);
+});
+
+// Particles
+function makeParticles(containerId, count){
+  const c=document.getElementById(containerId);
+  if(!c)return;
+  for(let i=0;i<count;i++){
+    const p=document.createElement('div');
+    p.className='particle';
+    p.style.cssText=`left:${Math.random()*100}%;bottom:${Math.random()*15}%;--dur:${6+Math.random()*9}s;--delay:${Math.random()*6}s;--dx:${(Math.random()-.5)*60}px;width:${Math.random()<.5?2:3}px;height:${Math.random()<.5?2:3}px;opacity:0;`;
+    c.appendChild(p);
+  }
+}
+makeParticles('p1',20);
+makeParticles('p14',20);
+
+// ══════════════════════════════════
+// CENTRAL TENDENCY CHART (Slide 11)
+// ══════════════════════════════════
+let ctChart = null;
+function initCTChart(){
+  if(ctChart) return;
+  const canvas = document.getElementById('ct-chart');
+  if(!canvas) return;
+  // Generate normal distribution
+  const pts = [];
+  for(let x=-4;x<=4;x+=0.1){
+    pts.push({x:parseFloat(x.toFixed(1)), y:parseFloat((Math.exp(-0.5*x*x)/Math.sqrt(2*Math.PI)).toFixed(4))});
+  }
+  ctChart = new Chart(canvas.getContext('2d'),{
+    type:'line',
+    data:{
+      datasets:[
+        {label:'Distribution',data:pts,borderColor:'#00C8A0',backgroundColor:'rgba(0,200,160,0.08)',borderWidth:2,pointRadius:0,fill:true,tension:0.4},
+        {label:'Mean / Median / Mode',data:[{x:0,y:0},{x:0,y:0.4}],borderColor:'#F5C842',borderWidth:2,pointRadius:0,borderDash:[5,4]}
+      ]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      parsing:{xAxisKey:'x',yAxisKey:'y'},
+      plugins:{legend:{display:false},tooltip:{enabled:false}},
+      scales:{
+        x:{type:'linear',min:-4,max:4,grid:{color:'#1a2a40'},ticks:{color:'#6a8ab0',callback:v=>({'-3':'−3σ','-2':'−2σ','-1':'−σ','0':'x̄','1':'+σ','2':'+2σ','3':'+3σ'}[v]||'')}},
+        y:{grid:{color:'#1a2a40'},ticks:{display:false}}
+      }
+    }
+  });
+}
+
+// ══════════════════════════════════
+// DASHBOARD LOGIC (Slide 12)
+// ══════════════════════════════════
+let dbInited = false;
+const DB_RAW=[{day:1,shift:'A',dim:1,sup:1,fun:0},{day:2,shift:'B',dim:2,sup:1,fun:0},{day:3,shift:'C',dim:1,sup:2,fun:0},{day:4,shift:'A',dim:2,sup:1,fun:1},{day:5,shift:'B',dim:3,sup:1,fun:1},{day:6,shift:'C',dim:2,sup:2,fun:2},{day:7,shift:'A',dim:3,sup:2,fun:2},{day:8,shift:'B',dim:4,sup:2,fun:1},{day:9,shift:'C',dim:3,sup:3,fun:2},{day:10,shift:'A',dim:2,sup:1,fun:0},{day:11,shift:'B',dim:3,sup:1,fun:0},{day:12,shift:'C',dim:2,sup:2,fun:2},{day:13,shift:'A',dim:3,sup:2,fun:1},{day:14,shift:'B',dim:4,sup:2,fun:1},{day:15,shift:'C',dim:3,sup:3,fun:1},{day:16,shift:'A',dim:4,sup:3,fun:2},{day:17,shift:'B',dim:5,sup:3,fun:2},{day:18,shift:'C',dim:4,sup:4,fun:2},{day:19,shift:'A',dim:3,sup:1,fun:0},{day:20,shift:'B',dim:3,sup:1,fun:0}];
+let dbData=DB_RAW.map(r=>({...r}));
+let dbMainChart=null,dbTypeChart=null,dbParetoChart=null;
+
+function dbTotal(r){return r.dim+r.sup+r.fun;}
+function dbGetFiltered(){
+  const t=document.getElementById('db-defect-type').value;
+  return dbData.map(r=>{
+    if(t==='dim')return{...r,_val:r.dim};
+    if(t==='sup')return{...r,_val:r.sup};
+    if(t==='fun')return{...r,_val:r.fun};
+    return{...r,_val:dbTotal(r)};
+  });
+}
+function dbCalcStats(vals){
+  const n=vals.length,mean=vals.reduce((a,b)=>a+b,0)/n;
+  const sorted=[...vals].sort((a,b)=>a-b);
+  const med=n%2===0?(sorted[n/2-1]+sorted[n/2])/2:sorted[Math.floor(n/2)];
+  const vari=vals.reduce((s,v)=>s+Math.pow(v-mean,2),0)/(n-1);
+  return{mean,med,sd:Math.sqrt(vari),vari};
+}
+function dbBuildFreq(vals,bins){
+  const mn=Math.min(...vals),mx=Math.max(...vals),w=(mx-mn)/bins,intervals=[];
+  for(let i=0;i<bins;i++){
+    const lo=mn+i*w,hi=lo+w;
+    const label=i<bins-1?`[${lo.toFixed(0)}–${hi.toFixed(0)})`:`[${lo.toFixed(0)}–${hi.toFixed(0)}]`;
+    const fi=vals.filter(v=>i<bins-1?v>=lo&&v<hi:v>=lo&&v<=hi).length;
+    intervals.push({label,fi});
+  }
+  let cum=0;intervals.forEach(iv=>{cum+=iv.fi;iv.Fi=cum;iv.fri=iv.fi/vals.length;});
+  return intervals;
+}
+function dbModeInterval(vals,bins){
+  const ivs=dbBuildFreq(vals,bins);let mx=0,lbl='';
+  ivs.forEach(iv=>{if(iv.fi>mx){mx=iv.fi;lbl=iv.label;}});return lbl;
+}
+function dbUpdateStats(){
+  const filtered=dbGetFiltered();
+  const vals=filtered.map(r=>r._val);
+  const std=parseInt(document.getElementById('db-standard').value);
+  const sigMult=parseInt(document.getElementById('db-sigma-mult').value);
+  const bins=parseInt(document.getElementById('db-bins').value);
+  const{mean,med,sd,vari}=dbCalcStats(vals);
+  const ucl=mean+sigMult*sd,lcl=Math.max(0,mean-sigMult*sd);
+  const outPts=vals.filter(v=>v>ucl||v<lcl).length;
+  const mo=dbModeInterval(vals,bins);
+
+  document.getElementById('db-v-mean').textContent=mean.toFixed(2);
+  document.getElementById('db-v-med').textContent=med.toFixed(1);
+  document.getElementById('db-v-mode').textContent=mo;
+  document.getElementById('db-v-sd').textContent=sd.toFixed(2);
+  document.getElementById('db-v-var').textContent=vari.toFixed(2);
+  document.getElementById('db-std-lbl').textContent=std+'.0';
+  document.getElementById('db-v-ucl').textContent=ucl.toFixed(2);
+  document.getElementById('db-v-cl').textContent=mean.toFixed(2);
+  document.getElementById('db-v-lcl').textContent=lcl.toFixed(2);
+  document.getElementById('db-v-out').textContent=outPts;
+  document.getElementById('db-sc-sigma').textContent=sigMult;
+  document.getElementById('db-sc-sigma2').textContent=sigMult;
+
+  const meanCard=document.getElementById('db-stat-mean');
+  meanCard.className='stat '+(mean>std*1.5?'crit':mean>std?'warn':'ok');
+  const sdCard=document.getElementById('db-stat-sd');
+  sdCard.className='stat '+(sd>3?'crit':sd>2?'warn':'ok');
+  const delta=((mean-std)/std*100);
+  document.getElementById('db-d-mean').innerHTML=`<span style="color:${mean>std?'#FF4D6D':'#00C8A0'}">${mean>std?'▲':'▼'} ${Math.abs(delta).toFixed(0)}% vs estándar</span>`;
+
+  const pill=document.getElementById('db-status-pill');
+  if(pill){
+    if(mean<=std&&sd<1.5){pill.textContent='PROCESO BAJO CONTROL';pill.style.borderColor='#00C8A0';pill.style.color='#00C8A0';}
+    else if(mean>std*1.5||outPts>4){pill.textContent='FUERA DE CONTROL';pill.style.borderColor='#FF4D6D';pill.style.color='#FF4D6D';}
+    else{pill.textContent='ADVERTENCIA';pill.style.borderColor='#FF9F43';pill.style.color='#FF9F43';}
+  }
+
+  const db2=document.getElementById('db-decision-box');
+  let cls,title,body;
+  if(mean<=std&&sd<1.5){cls='ok';title='Proceso estable';body=`x̄=${mean.toFixed(2)} ≤ estándar=${std}. DS=${sd.toFixed(2)}.`;}
+  else if(mean>std*1.5||outPts>5){cls='crit';title='Acción correctiva urgente';body=`x̄=${mean.toFixed(2)} supera ${((mean/std-1)*100).toFixed(0)}% el estándar. ${outPts} días fuera.`;}
+  else{cls='warn';title='Monitoreo reforzado';body=`x̄=${mean.toFixed(2)} supera estándar=${std}. DS=${sd.toFixed(2)}.`;}
+  db2.innerHTML=`<div class="dec ${cls}"><div class="dtitle">${title}</div><div class="dbody">${body}</div></div>`;
+
+  const ivs=dbBuildFreq(vals,bins);
+  const tbody=document.getElementById('db-freq-body');tbody.innerHTML='';
+  const maxFi=Math.max(...ivs.map(i=>i.fi));
+  ivs.forEach(iv=>{tbody.innerHTML+=`<tr><td style="font-weight:600;color:#4DDFBF">${iv.label}</td><td>${iv.fi}</td><td>${iv.fri.toFixed(2)}</td><td>${iv.Fi}</td><td style="width:60px"><div class="fbar" style="width:${Math.round(iv.fi/maxFi*100)}%;min-width:4px"></div></td></tr>`;});
+  document.getElementById('db-ft-total').textContent=vals.length;
+
+  dbUpdateMainChart(vals,mean,ucl,lcl,std);
+  dbUpdateTypeChart();
+  dbUpdateParetoChart();
+  dbRenderReactionPlan(mean,sd,ucl,lcl,outPts,std,vals);
+}
+
+function dbUpdateMainChart(vals,mean,ucl,lcl,std){
+  const type=document.getElementById('db-chart-type').value;
+  const showLimits=document.getElementById('db-show-limits').checked;
+  const labels=vals.map((_,i)=>'D'+(i+1));
+  const bins=parseInt(document.getElementById('db-bins').value);
+  if(dbMainChart){dbMainChart.destroy();dbMainChart=null;}
+  const ctx=document.getElementById('db-main-chart').getContext('2d');
+  const G='#1a2a40',T='#6a8ab0';
+  if(type==='bar'){
+    const ivs=dbBuildFreq(vals,bins);
+    dbMainChart=new Chart(ctx,{type:'bar',data:{labels:ivs.map(i=>i.label),datasets:[{label:'Frecuencia',data:ivs.map(i=>i.fi),backgroundColor:'rgba(0,200,160,0.65)',borderColor:'#00C8A0',borderWidth:1,categoryPercentage:1,barPercentage:.98}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:G},ticks:{color:T}},y:{grid:{color:G},ticks:{color:T},beginAtZero:true}}}});
+  }else if(type==='scatter'){
+    dbMainChart=new Chart(ctx,{type:'scatter',data:{datasets:[{label:'Def/día',data:vals.map((v,i)=>({x:i+1,y:v})),backgroundColor:vals.map(v=>v>ucl||v<lcl?'#FF4D6D':'rgba(0,200,160,.7)'),pointRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:G},ticks:{color:T}},y:{grid:{color:G},ticks:{color:T},beginAtZero:true}}}});
+  }else{
+    const ds=[{label:'Defectos/día',data:vals,borderColor:'#00C8A0',backgroundColor:'rgba(0,200,160,.06)',borderWidth:2,pointRadius:vals.map(v=>v>ucl||v<lcl?7:4),pointBackgroundColor:vals.map(v=>v>ucl?'#FF4D6D':v<lcl?'#00C8A0':'#4DDFBF'),tension:.3,fill:true}];
+    if(showLimits){
+      ds.push({label:'UCL',data:Array(vals.length).fill(+ucl.toFixed(2)),borderColor:'#FF4D6D',borderDash:[6,3],borderWidth:1.5,pointRadius:0,fill:false});
+      ds.push({label:'x̄',data:Array(vals.length).fill(+mean.toFixed(2)),borderColor:'#4DDFBF',borderDash:[4,4],borderWidth:1.5,pointRadius:0,fill:false});
+      ds.push({label:'LCL',data:Array(vals.length).fill(+Math.max(0,lcl).toFixed(2)),borderColor:'#00C8A0',borderDash:[6,3],borderWidth:1.5,pointRadius:0,fill:false});
+      ds.push({label:'Std',data:Array(vals.length).fill(std),borderColor:'#F5C842',borderDash:[3,3],borderWidth:1,pointRadius:0,fill:false});
+    }
+    dbMainChart=new Chart(ctx,{type:'line',data:{labels,datasets:ds},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:showLimits,labels:{color:T,boxWidth:12,font:{size:10}}}},scales:{x:{grid:{color:G},ticks:{color:T}},y:{grid:{color:G},ticks:{color:T},beginAtZero:true}}}});
+  }
+}
+function dbUpdateTypeChart(){
+  if(dbTypeChart){dbTypeChart.destroy();dbTypeChart=null;}
+  const tD=dbData.reduce((s,r)=>s+r.dim,0),tS=dbData.reduce((s,r)=>s+r.sup,0),tF=dbData.reduce((s,r)=>s+r.fun,0);
+  dbTypeChart=new Chart(document.getElementById('db-type-chart').getContext('2d'),{type:'doughnut',data:{labels:['Dimensional','Superficial','Funcional'],datasets:[{data:[tD,tS,tF],backgroundColor:['#00C8A0','#F5C842','#FF4D6D'],borderColor:'#111928',borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{color:'#6a8ab0',boxWidth:10,font:{size:10}}}}}});
+}
+function dbUpdateParetoChart(){
+  if(dbParetoChart){dbParetoChart.destroy();dbParetoChart=null;}
+  const tD=dbData.reduce((s,r)=>s+r.dim,0),tS=dbData.reduce((s,r)=>s+r.sup,0),tF=dbData.reduce((s,r)=>s+r.fun,0);
+  const gt=tD+tS+tF;
+  const sorted=[{l:'Dimensional',v:tD},{l:'Superficial',v:tS},{l:'Funcional',v:tF}].sort((a,b)=>b.v-a.v);
+  let cum=0;const cumPct=sorted.map(s=>{cum+=s.v/gt*100;return+cum.toFixed(1);});
+  dbParetoChart=new Chart(document.getElementById('db-pareto-chart').getContext('2d'),{type:'bar',data:{labels:sorted.map(s=>s.l),datasets:[{type:'bar',label:'Defectos',data:sorted.map(s=>s.v),backgroundColor:'rgba(0,200,160,.65)',borderColor:'#00C8A0',borderWidth:1,yAxisID:'y'},{type:'line',label:'% Acum.',data:cumPct,borderColor:'#F5C842',borderWidth:2,pointRadius:4,pointBackgroundColor:'#F5C842',yAxisID:'y2'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{color:'#1a2a40'},ticks:{color:'#6a8ab0'}},y:{grid:{color:'#1a2a40'},ticks:{color:'#6a8ab0'},beginAtZero:true},y2:{position:'right',min:0,max:100,grid:{display:false},ticks:{color:'#F5C842',callback:v=>v+'%'}}}}});
+}
+function dbRenderTable(){
+  const tbody=document.getElementById('db-data-body');tbody.innerHTML='';
+  const std=parseInt(document.getElementById('db-standard').value);
+  dbData.forEach((r,i)=>{
+    const tot=dbTotal(r);const cls=tot>std*1.5?'badge-crit':tot>std?'badge-warn':'badge-ok';const lbl=tot>std*1.5?'CRÍTICO':tot>std?'ALTO':'OK';
+    tbody.innerHTML+=`<tr><td style="font-weight:600;color:#4DDFBF">D${r.day}</td><td>${r.shift}</td><td class="edit" onclick="dbEditCell(${i},'dim')" id="dbc-${i}-dim">${r.dim}</td><td class="edit" onclick="dbEditCell(${i},'sup')" id="dbc-${i}-sup">${r.sup}</td><td class="edit" onclick="dbEditCell(${i},'fun')" id="dbc-${i}-fun">${r.fun}</td><td style="font-weight:700;color:${tot>std?'#FF4D6D':'#00C8A0'}">${tot}</td><td><span class="badge ${cls}">${lbl}</span></td></tr>`;
+  });
+}
+function dbEditCell(i,field){
+  const cell=document.getElementById(`dbc-${i}-${field}`);const cur=dbData[i][field];
+  cell.innerHTML=`<input class="ci" type="number" min="0" max="30" value="${cur}" id="dbinp-${i}-${field}" autofocus>`;
+  const inp=document.getElementById(`dbinp-${i}-${field}`);inp.focus();inp.select();
+  inp.addEventListener('blur',()=>dbCommit(i,field));
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter')inp.blur();if(e.key==='Escape'){dbRenderTable();dbUpdateStats();}});
+}
+function dbCommit(i,field){
+  const inp=document.getElementById(`dbinp-${i}-${field}`);if(!inp)return;
+  dbData[i][field]=Math.max(0,parseInt(inp.value)||0);dbRenderTable();dbUpdateStats();
+}
+function dbReset(){dbData=DB_RAW.map(r=>({...r}));dbRenderTable();dbUpdateStats();}
+function dbOutlier(){const idx=Math.floor(Math.random()*20);dbData[idx].dim+=10;dbData[idx].sup+=5;dbData[idx].fun+=3;dbRenderTable();dbUpdateStats();}
+function dbImprove(){dbData=dbData.map(r=>({...r,dim:Math.max(0,Math.round(r.dim*.5)),sup:Math.max(0,Math.round(r.sup*.5)),fun:Math.max(0,Math.round(r.fun*.5))}));dbRenderTable();dbUpdateStats();}
+
+function dbRenderReactionPlan(mean,sd,ucl,lcl,outPts,std,vals){
+  const container=document.getElementById('db-reaction-content');
+  let worstIdx=0,worstVal=0;vals.forEach((v,i)=>{if(v>worstVal){worstVal=v;worstIdx=i;}});
+  const worstDay=dbData[worstIdx];const worstShift=worstDay?worstDay.shift:'?';const worstDayNum=worstIdx+1;
+  const tD=dbData.reduce((s,r)=>s+r.dim,0),tS=dbData.reduce((s,r)=>s+r.sup,0),tF=dbData.reduce((s,r)=>s+r.fun,0);
+  const maxType=tD>=tS&&tD>=tF?'Dimensional':tS>=tF?'Superficial':'Funcional';
+  const maxTypePct=Math.round(Math.max(tD,tS,tF)/(tD+tS+tF)*100);
+  const first5=vals.slice(0,5).reduce((a,b)=>a+b,0)/5,last5=vals.slice(-5).reduce((a,b)=>a+b,0)/5;
+  const trending=last5>first5*1.2?'ascendente ⚠':last5<first5*.8?'descendente ✓':'estable';
+  const deltaStd=((mean-std)/std*100).toFixed(0);const isOutlier=outPts<=1&&mean>std;
+  let cls,icon,stateTitle,steps,kpis,tlLabel;
+  if(mean<=std&&sd<1.5){
+    cls='ok';icon='✅';stateTitle='Proceso Estable — Mantener y Documentar';
+    steps=[{time:'Inmediato (0–1 h)',action:'Confirmar lectura',who:'Operador de turno',detail:`x̄=${mean.toFixed(2)} ≤ estándar=${std}. Verificar calibración D${worstDayNum}.`},{time:'Mismo día',action:'Registrar condiciones',who:'Supervisor',detail:`Documentar configuración, lote y turno ${worstShift}. Línea base establecida.`},{time:'Esta semana',action:'Auditoría preventiva',who:'Jefe de Calidad',detail:`DS=${sd.toFixed(2)} — variabilidad baja. Programar mantenimiento preventivo.`},{time:'Este mes',action:'Reducir estándar',who:'Gerente',detail:`Proponer reducir de ${std} a ${Math.max(1,std-1)} def/día para mejora continua.`}];
+    kpis=[{label:'Capacidad del proceso',val:(std/mean).toFixed(2)+'x',sub:'Margen sobre estándar',cls:'ok'},{label:'Días bajo control',val:(20-outPts)+'/20',sub:'Dentro de límites',cls:'ok'},{label:'Tipo dominante',val:maxType,sub:`${maxTypePct}% del total`,cls:'ok'}];
+    tlLabel=['Detección','Verificación (1h)','Documentar (hoy)','Mejora continua'];
+  }else if(mean>std*1.5||outPts>4){
+    cls='crit';icon='🚨';stateTitle='Proceso Fuera de Control — Acción URGENTE';
+    steps=[{time:'INMEDIATO (0–15 min)',action:isOutlier?'Aislar lote sospechoso':'Reducir velocidad de línea',who:'Operador + Supervisor',detail:`${outPts} días fuera de UCL=${ucl.toFixed(1)}. D${worstDayNum} Turno ${worstShift}: ${worstVal} def.`},{time:'15–60 min',action:'Estratificación inmediata',who:'Ing. de Calidad',detail:`${maxType}=${maxTypePct}% del problema. Revisar máquina/herramental.`},{time:'1–4 horas',action:'Inspección 100%',who:'Calidad + Producción',detail:`Inspeccionar pieza por pieza. Actualizar tabla con valores reales.`},{time:'24–48 horas',action:'Diagrama causa-raíz',who:'Equipo Kaizen',detail:`Ishikawa: Máquina/Método/Mano de obra (Turno ${worstShift})/Material. Tendencia ${trending}.`}];
+    kpis=[{label:'Exceso sobre estándar',val:'+'+Math.abs(deltaStd)+'%',sub:`x̄=${mean.toFixed(2)} vs std=${std}`,cls:'crit'},{label:'Días fuera de control',val:outPts+'/20',sub:`UCL=${ucl.toFixed(1)}`,cls:'crit'},{label:'Causa probable',val:maxType,sub:`${maxTypePct}% — atacar primero`,cls:'crit'}];
+    tlLabel=['PARO (15m)','Estratificar (1h)','Insp. 100% (4h)','Causa raíz (48h)'];
+  }else{
+    cls='warn';icon='⚠️';stateTitle='Advertencia — Intervención Preventiva Requerida';
+    steps=[{time:'Hoy (turno actual)',action:'Aumentar muestreo',who:'Operador',detail:`x̄=${mean.toFixed(2)} supera estándar=${std}. Muestreo cada 2 horas.`},{time:'Hoy (fin turno)',action:'Carta de control manual',who:'Supervisor',detail:`Si 2 puntos superan UCL=${ucl.toFixed(1)}, escalar a CRÍTICO.`},{time:'Mañana',action:`Auditar ${maxType}`,who:'Ing. Calidad',detail:`${maxType}=${maxTypePct}%. Turno ${worstShift} (D${worstDayNum}: ${worstVal} def).`},{time:'Esta semana',action:'Plan 5W2H',who:'Jefe de Planta',detail:`Meta: reducir x̄ a ≤${std}. Tendencia ${trending}.`}];
+    kpis=[{label:'Desviación vs estándar',val:(mean>std?'+':'')+deltaStd+'%',sub:`Meta: ≤${std}`,cls:'warn'},{label:'Señales de alerta',val:outPts+' días',sub:'Superaron UCL='+ucl.toFixed(1),cls:'warn'},{label:'Prioridad',val:maxType,sub:`${maxTypePct}% del problema`,cls:'warn'}];
+    tlLabel=['Muestreo ↑ (hoy)','Carta ctrl (turno)','Auditoría (mañana)','5W2H (semana)'];
+  }
+  const stepsHTML=steps.map((s,i)=>`<div class="rstep ${cls}"><div class="rsnum">${i+1}</div><div class="rstime">${s.time}</div><div class="rsaction">${s.action}</div><div class="rswho">👤 ${s.who}</div><div class="rsdetail">${s.detail}</div></div>`).join('');
+  const kpisHTML=kpis.map(k=>`<div class="kbox ${k.cls}"><div class="kl">${k.label}</div><div class="kv">${k.val}</div><div class="ks">${k.sub}</div></div>`).join('');
+  const tlW=cls==='crit'?[25,25,30,20]:cls==='warn'?[20,25,30,25]:[10,20,35,35];
+  const tlColors=['t0','t1','t2','t3'];
+  const tlHTML=`<div class="tlbar">${tlW.map((w,i)=>`<div class="tlseg ${tlColors[i]}" style="width:${w}%">${tlLabel[i].split('(')[0].trim()}</div>`).join('')}</div><div class="tllbl">${tlLabel.map(l=>`<span>${l}</span>`).join('')}</div>`;
+  container.innerHTML=`<div class="rhead"><div class="rhicon ${cls}">${icon}</div><div><div class="rhlabel">Estado actual del proceso</div><div class="rhtitle ${cls}">${stateTitle}</div></div></div><div class="rgrid">${stepsHTML}</div><div class="rkpi">${kpisHTML}</div><div style="margin-top:10px;"><div style="font-size:8px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#6a8ab0;margin-bottom:4px;">LÍNEA DE TIEMPO DE RESPUESTA</div>${tlHTML}</div>`;
+}
+
+// Control listeners for dashboard
+['db-standard','db-sigma-mult','db-bins'].forEach(id=>{
+  document.getElementById(id).addEventListener('input',function(){
+    const outId=id==='db-standard'?'db-std-out':id==='db-sigma-mult'?'db-sigma-out':'db-bins-out';
+    document.getElementById(outId).textContent=this.value;
+    dbRenderTable();dbUpdateStats();
+  });
+});
+document.getElementById('db-chart-type').addEventListener('change',dbUpdateStats);
+document.getElementById('db-show-limits').addEventListener('change',dbUpdateStats);
+document.getElementById('db-defect-type').addEventListener('change',dbUpdateStats);
+
+updateUI();
+triggerReveals();
+</script>
+</body>
+</html>
